@@ -52,4 +52,4 @@ OSRM alternativy nejsou zaručené. Aplikace se pokusí vyloučit dálnice a př
 
 ## Další vývoj
 
-Silniční odbočky a směrová přístupnost; zimní HVAC a teplota baterie; křivky konkrétních modelů; počasí posunuté o přestávky; individuální optimální cílové SoC; kalibrace jízdními daty; živý stav/ceny; distribuované limity; samostatná serverová identita a databázový adaptér pro Synology. Žádná z těchto položek není vydávána za hotovou funkci.
+Silniční odbočky a směrová přístupnost; zimní HVAC a teplota baterie; křivky konkrétních modelů; počasí posunuté o přestávky; individuální optimální cílové SoC; kalibrace jízdními daty; živý stav/ceny; distribuované limity. Samostatná identita a SQLite adaptér pro Synology jsou již implementované a nejsou součástí tohoto seznamu dalšího vývoje. Žádná z těchto položek není vydávána za hotovou funkci.

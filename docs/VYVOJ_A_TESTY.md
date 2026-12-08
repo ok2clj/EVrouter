@@ -2,7 +2,7 @@
 
 ## Požadavky
 
-Node.js alespoň 22.13 a npm, Git, přístup k npm registry a veřejným datovým službám. Pro opakovatelnou instalaci použijte `package-lock.json`. Projekt využívá lokální simulaci Cloudflare Workers/D1, nejde o obyčejný statický web.
+Node.js 24 a npm pro standalone/testy (původní Sites může používat Node >=22.13), Git, přístup k npm registry a veřejným datovým službám. Pro opakovatelnou instalaci použijte `package-lock.json`. Projekt využívá lokální simulaci Cloudflare Workers/D1, nejde o obyčejný statický web.
 
 ```sh
 git clone https://github.com/ok2clj/EVrouter.git
@@ -46,7 +46,7 @@ node node_modules/typescript/bin/tsc --noEmit
 npm run build
 ```
 
-K 8. 12. 2026 prošlo v autorském prostředí 42 automatických testů, kontrola TypeScriptu i produkční sestavení. Testy pokrývají:
+K 8. 12. 2026 prošlo v autorském prostředí 52 automatických testů, kontrola TypeScriptu i produkční sestavení. Testy pokrývají:
 
 - rezervu, degradaci, počasí, výšku, odbočky a vícestopé plány;
 - AC/DC kompatibilitu, omezení výkonu auta a výběr času nabíjení;
@@ -60,8 +60,25 @@ Upstream odpovědi v automatických testech jsou simulované. Testy neověřují
 
 ## Provedené ruční kontroly
 
-Lokální web v prohlížeči: světlý/tmavý režim a uchování volby, mapové podklady, varianty Praha–Vídeň, AC 22 kW profil, české stanice, seskupování a popisky, skrytí vrstvy, výběr ČEZ/PRE a okamžitá změna zastávky. OCM formulář zkontrolován bez skutečného uživatelského klíče. Nasazení Sites potvrzeno hostingem; Synology/Docker runtime zatím nebyl implementován ani ověřen.
+Lokální web v prohlížeči: světlý/tmavý režim a uchování volby, mapové podklady, varianty Praha–Vídeň, AC 22 kW profil, české stanice, seskupování a popisky, skrytí vrstvy, výběr ČEZ/PRE a okamžitá změna zastávky. OCM formulář zkontrolován bez skutečného uživatelského klíče. Nasazení Sites potvrzeno hostingem; Samostatný produkční Node runtime byl implementován a ověřen přes HTTP i prohlížeč. Test/server-http.mjs ověřuje i import, restart a HTTPS proxy. Docker má samostatnou CI kontrolu; fyzický Synology NAS v prostředí není.
 
 ## Změna schématu a příspěvky
 
 Změny databáze definujte v `db/schema.ts`, spusťte `npm run db:generate` a zkontrolujte SQL před použitím na kopii dat. Schéma a migrace musí být v témže commitu. U funkčních změn doplňte smysluplné testy a aktualizujte dokumentaci skutečných omezení. Neodstraňujte licence přibalených knihoven. Nový runtime, autentizace či zdroj dat musí mít vlastní kontrolu bezpečnosti a provozní dokumentaci.
+
+
+## Samostatný produkční Node režim
+
+```sh
+npm ci
+npm run build:server
+APP_URL=http://127.0.0.1:3000 DATA_DIR=./data-server npm run start:server
+```
+
+Tento server používá skutečné vlastní účty, nikoli testovací přihlášení Sites. V jiném terminálu se stejnou konfigurací zobrazte soukromou pozvánku: `APP_URL=http://127.0.0.1:3000 DATA_DIR=./data-server npm run server:admin -- invitation`. Na /login si vytvořte účet. Příkaz není určen ke sdílení výstupu v logu CI ani chatu. Produkční veřejná URL musí být HTTPS. `.env` se při startu načte, existující procesní proměnné mají přednost. Build:server sám nečte ani nevytváří uživatelskou databázi.
+
+`npm run test:server-http` po serverovém buildu spustí izolovaný produkční proces s dočasnou SQLite, založí dva testovací účty a ověří přihlášení, CSRF, odmítnutí podvržených Sites hlaviček, vlastnictví dat, katalog stanic, šifrovaný OCM klíč, import/duplicity, restart, logout a důvěryhodnou HTTPS proxy. Nepoužívá skutečný Renault/OCM účet. Vyžaduje volný místní port 5181 (lze TEST_PORT).
+
+Docker kontrola `test/container-smoke.sh` předpokládá sestavený image `evrouter:ci`. Vytvoří vlastní dočasný kontejner, otestuje registraci, chráněná data a přežití účtu po restartu s read-only rootem a omezenými oprávněními, pak vlastní testovací kontejner a jeho anonymní svazek odstraní. Nedotýká se produkčního Compose svazku. Workflow `.github/workflows/ci.yml` provádí Node kontroly i Docker build/smoke test na GitHub runneru.
+
+Lokálně se Docker test neprovádí, pokud Docker CLI/daemon není k dispozici. Výsledek CI a konkrétního NAS je nutné odlišovat od úspěchu Node testů. Udržovat oddělené buildy: příkazy build a build:server sdílejí dist a přepisují si jeho obsah. Před start:server musí být poslední standalone build; manifest kontroluje režim. Po úpravě serverových zdrojů build zopakovat.

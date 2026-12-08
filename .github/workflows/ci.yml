@@ -1,0 +1,31 @@
+name: Validate EVrouter
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: node node_modules/typescript/bin/tsc --noEmit
+      - run: npm run build:server
+      - run: npm run test:server-http
+      - run: npm run build
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --env-file .env.server.example config --quiet
+      - run: docker build -t evrouter:ci .
+      - run: bash test/container-smoke.sh

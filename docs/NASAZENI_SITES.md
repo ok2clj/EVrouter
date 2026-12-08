@@ -21,7 +21,7 @@ V autorském prostředí toto provádí Sites plugin a jeho build/source helpery
 
 ## Nový hosting nebo nový projekt
 
-Pro jiný Sites projekt je potřeba vlastní autorizovaná registrace, jeho manifest, binding, nový tajný klíč a prázdná DB s migracemi. Kopie produkčních dat potřebuje vlastní plán přenosu a mapování identit. Nepoužívat lokální testovací identitu na veřejné doméně. Pro Synology viz SYNOLOGY.md — v této revizi ještě chybí standalone runtime.
+Pro jiný Sites projekt je potřeba vlastní autorizovaná registrace, jeho manifest, binding, nový tajný klíč a prázdná DB s migracemi. Kopie produkčních dat potřebuje vlastní plán přenosu a mapování identit. Nepoužívat lokální testovací identitu na veřejné doméně. Pro Synology viz SYNOLOGY.md — samostatný runtime je již implementovaný, má vlastní build a účty.
 
 ## Aktualizace a rollback
 

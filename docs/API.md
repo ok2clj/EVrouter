@@ -1,6 +1,6 @@
 # HTTP API
 
-API je interní rozhraní webu na stejné doméně, nikoli publikované API se servisními tokeny. Identitu ověřuje hosting Sites a předává ji aplikaci. Mutace vyžadují shodný `Origin`; pro externí curl integraci není implementovaný přihlašovací tok. Nepodvrhovat identity hlavičkami při samostatném nasazení.
+API je interní rozhraní webu na stejné doméně, nikoli publikované API se servisními tokeny. Na Sites ověřuje identitu hosting. Standalone ověřuje vlastní serverovou relaci z HttpOnly cookie; hlavičky Sites ignoruje. Mutace vyžadují shodný `Origin`; standalone /api/auth podporuje JSON přihlášení a vrací Set-Cookie; klient musí zachovat cookie a správný Origin. Příklady přihlášení a práce přes skutečné HTTP jsou v test/server-http.mjs. Nepodvrhovat identity hlavičkami při samostatném nasazení.
 
 ## Přehled
 
@@ -65,3 +65,21 @@ Heslo není trvale uložené. Všechny akce jsou pouze vůči vlastní identitě
 ## Chyby
 
 401 znamená nepřihlášení; 403 chybný Origin nebo nepovolený výběr; 400 neplatné vstupy; 409 limit úložiště, konflikt revize či neaktivní výzvu; 413 příliš velký vstup; 429 omezení požadavků; 502 nedostupný upstream; 503 nenakonfigurované propojení. Přesná chování se liší podle endpointu. UI vždy kontroluje HTTP status, nikoli jen přítomnost JSON. `/api/search` může při chybějící identitě vrátit prázdné tělo.
+
+
+## Samostatné účty a import
+
+`POST /api/auth` je dostupný jen ve standalone buildu. Content-Type application/json, správný veřejný Origin shodný s APP_URL i vyhodnocenou URL požadavku, nejvýše 5 000 znaků:
+
+| action | Další pole | Výsledek |
+|---|---|---|
+| register | email, name (1–80), password (12–256), registrationCode | Účet a přihlašovací cookie |
+| login | email, password (1–256) | Přihlašovací cookie na sedm dní |
+| logout | žádná | Zneplatnění aktuální relace a smazání cookie |
+| password | password (současné), newPassword (12–256) | Změna hashe, odvolání všech relací a smazání cookie |
+
+Hesla ani tokeny se nevracejí v JSON. Chybný e-mail i heslo mají stejnou login odpověď. Registrace má sdílený privátní pozvánkový kód serveru, nejde o jednorázovou pozvánku ani e-mailové ověření. Při překročení limitů vrací 429; při plné kapacitě hashování 503. GET /logout jen zobrazuje potvrzení, odhlášení provádí až POST.
+
+`POST /api/records/import` přijímá export `{version:1,records:[{kind:"profile"|"trip",payload:...}]}` do 1 MB a 200 položek. Všechna vstupní data nejprve projdou schématem. ID/vlastník z exportu se nepřebírají, nové záznamy patří přihlášenému uživateli. Odpověď `{imported,duplicates,limited}` uvádí skutečně vložené položky, shodné normalizované vstupy a položky nad limitem 200. Import nedestruktivně doplňuje data; nemaže staré. Může importovat jen část při nedostatku místa. Renault a OCM propojení se neimportují.
+
+`GET /api/health` ověřuje DB dotaz SELECT 1; vrací `{ok:true}` nebo status 503. Neověřuje dostupnost všech externích datových služeb a neobsahuje konfiguraci nebo identity uživatelů.

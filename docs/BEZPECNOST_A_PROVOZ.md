@@ -2,7 +2,7 @@
 
 ## Identita a soukromí
 
-Současné `app/chatgpt-auth.ts` čte identitu z hlaviček dodaných důvěryhodným prostředím Sites. Neimplementuje samostatné heslo, registraci, reset hesla ani OIDC klienta pro jiný hosting. Při vlastní reverzní proxy nesmíte předávání těchto hlaviček od návštěvníka považovat za ověřené přihlášení. Samostatný runtime potřebuje vlastní ověřené relace a bezpečné přiřazení vlastníka dat.
+V režimu Sites čte provider lib/runtime-identity.mjs identitu z hlaviček důvěryhodného hostingu. Standalone build tento provider nahrazuje vlastními ověřenými cookie relacemi; Sites hlavičky v něm nic neověřují. Samostatná registrace, přihlášení, změna hesla a CLI reset jsou implementované. OIDC/LDAP ani samoobslužný reset e-mailem zatím nejsou. Při vlastní reverzní proxy nesmíte předávání těchto hlaviček od návštěvníka považovat za ověřené přihlášení. Samostatný runtime používá server/identity.mjs a server/auth.mjs s ověřenou relací a vlastním UUID účtu.
 
 Mutace kontrolují shodu Origin s URL požadavku. Záznamy jsou přiřazené podle serverové identity, nikoli podle owner zaslaného klientem. Při změně proxy musí zůstat správný veřejný host a protokol, jinak Origin kontroly selžou. Běžné uživatelské výstupy React escapuje; externí názvy v mapě se vkládají přes textové DOM uzly. Odkazy v nových mapových popiscích přijímají pouze HTTPS URL.
 
@@ -28,7 +28,7 @@ Expirace Renault výzev se uklízí při načtení stavu; samostatný plánovan�
 
 ## Zálohy a obnova
 
-Uživatelský export obsahuje vstupní profily a cesty, ne kompletní databázi, šifrovací klíč či propojení. Automatický import tohoto exportu zatím chybí. Kompletní obnova vyžaduje provozní zálohu D1, původní šifrovací klíč a mapování identit. SQL migrace nejsou záloha dat.
+Uživatelský export obsahuje vstupní profily a cesty, ne kompletní databázi, šifrovací klíč či propojení. Import je dostupný v Uložených cestách; zachovává vlastní vstupy a přiřazuje je novému přihlášenému účtu, nikoli původnímu owner ID. Kompletní obnova vyžaduje provozní zálohu D1, původní šifrovací klíč a mapování identit. SQL migrace nejsou záloha dat.
 
 Před změnou produkčního schématu pořiďte podporovanou zálohu/export databáze u hostingu, poznamenejte commit a stav migrací a obnovu ověřte v izolovaném prostředí. Zálohy neukládejte do tohoto repozitáře. Konkrétní retenční plán a automatické zálohy jsou odpovědností provozovatele; nejsou součástí aktuální aplikace.
 
@@ -51,3 +51,16 @@ Před změnou produkčního schématu pořiďte podporovanou zálohu/export data
 ## Před otevřením veřejnosti
 
 Zajistit ověřenou autentizaci pro vybraný hosting, distribuované limity, monitoring, licence a odpovídající kapacitu upstreamů, zásady soukromí, zálohy a postup revokace klíčů. Ověřit silniční přístup ke stanicím a kalibrovat model. Použití veřejné GitHub kopie samo o sobě nemění publikum stávajícího Sites webu.
+
+
+## Standalone konfigurace a ochrany
+
+APP_URL je povinná veřejná HTTPS adresa bez cesty; HTTP se dovoluje pouze na loopback pro místní test. DATA_DIR určuje trvalý adresář, defaultně ./data-server, v Compose /data. Klíč i pozvánka se vygenerují z 32 náhodných bajtů a uloží s právy 0600; adresář má 0700 a databáze 0600. Při zadání RENAULT_TOKEN_KEY / REGISTRATION_CODE odlišného od uloženého souboru se start zastaví. Compose tyto proměnné nevyžaduje a používá automaticky generované hodnoty. Nevystavovat datový svazek webovým serverem.
+
+Hesla používají asynchronní scrypt s náhodnou 16bajtovou solí, N=65536, r=8, p=2, 64bajtovým výstupem a nejvýše dvěma souběžnými hashováními. Ověření používá timingSafeEqual a dummy hash pro neexistující účet. Relace mají 256bitový náhodný token; v SQLite je jen jeho SHA-256 a expirace sedm dní. HTTPS cookie používá prefix __Host-, Secure, HttpOnly, SameSite=Lax a Path=/. Lokální HTTP test používá odlišné jméno cookie. Duplicitní session cookie se odmítá.
+
+Přihlášení/registrace mají trvalý DB limit 10 pokusů na normalizovaný e-mail za 15 minut a globálně 60 za minutu, změna hesla 5/15 minut na účet. Jde o omezení jednoho serveru; globální limit může při zahlcení dočasně zablokovat i legitimní přihlášení. IP z libovolné forwarded hlavičky se k obcházení limitu nepoužívá. Pozvánkový kód se musí chránit; není jednorázový a aplikace zatím nemá web pro správu pozvánek, role, e-mailové ověřování ani 2FA lokálních účtů.
+
+Změna hesla i CLI reset mažou všechny relace účtu. Logout zneplatní konkrétní token. Expirace relací a autentizačních limitů se uklízí při autentizačních operacích. Administrace vyžaduje oprávněný terminál kontejneru/hostitele, nikoli veřejný endpoint. Konzistentní zálohu SQLite vytváří node server/admin.mjs backup pomocí SQLite backup API; klíče zálohovat odděleně. Záloha obsahuje i hashe lokálních hesel a relací, a je proto soukromá.
+
+Pro větší veřejný provoz je i nadále vhodné přidat síťové limity u proxy, monitoring a správu účtů. Implementované ochrany nenahrazují řízení aktualizací systému a přístupu k NAS. Dokumentace Node API: https://nodejs.org/docs/latest-v24.x/api/crypto.html a https://nodejs.org/docs/latest-v24.x/api/sqlite.html .

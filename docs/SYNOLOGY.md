@@ -1,54 +1,142 @@
-# Synology DSM / Container Manager
+# Synology DSM — instalace EVrouteru
 
-## Aktuální stav — důležité
+Samostatný server je implementovaný. Používá produkční Node.js/Vinext, vlastní uživatelské účty a SQLite. Nevyžaduje Sites ani Cloudflare účet. Obsahuje Dockerfile a Compose. Prvním spuštěním se automaticky provedou migrace a vytvoří tajný šifrovací klíč i pozvánkový kód v trvalém svazku.
 
-**Tato revize není připravený instalační balíček pro Container Manager.** Obsahuje funkční zdrojový kód pro Sites / Cloudflare Workers a D1. Neobsahuje `Dockerfile` ani `compose.yaml`, samostatnou autentizaci nebo produkční serverový adaptér pro Synology. Dokument popisuje cílový postup a zbývající implementaci, nikoli již ověřené nasazení.
+Konkrétní cílová adresa tohoto návodu: **https://evrouter.stejskal.tech**. Pro jinou adresu upravte APP_URL, DNS, certifikát a reverzní proxy společně. Model NAS nebyl poskytnutý; potřebuje podporovaný Container Manager a architekturu kompatibilní s obrazem Node 24 (typicky x86-64 nebo ARM64). Velmi staré ARMv7 modely nemusí být podporované. Build potřebuje internet a dostatek RAM/disku pro npm; doporučená volná RAM pro sestavení je alespoň 2 GB. Samotný kontejner má v Compose limit 1 GB.
 
-Pouhé nahrání `app/`, `public/`, `dist/` nebo celého repozitáře do Web Station či Container Manageru nerozběhne plnohodnotnou aplikaci. `npm run dev` a `npm start` jsou lokální vývojový/simulační provoz, nikoli bezpečná náhrada produkčního runtime. Hlavičky identity Sites nesmí být na NAS považovány za přihlášení od veřejného klienta.
+## 1. Soubory a adresáře
 
-## Kam budou patřit soubory
+Stáhněte [ZIP zdrojů](https://github.com/ok2clj/EVrouter/archive/refs/heads/main.zip) a rozbalte jej. **Obsah vnitřní složky EVrouter-main** nahrajte celý do `/volume1/docker/evrouter/`. Nevytvářejte nechtěně další vnoření `/evrouter/EVrouter-main/`.
 
-Po dokončení standalone verze se nahraje **celý její vydaný balíček**, nikoli ručně vybrané části aplikace, například do sdílené složky:
+Výsledek má vypadat takto:
 
 ```text
 /volume1/docker/evrouter/
-  compose.yaml        # zatím neimplementováno
-  Dockerfile          # zatím neimplementováno, pokud se bude sestavovat na NAS
-  .env                # vlastní nastavení a tajné hodnoty, nikdy Git
-  app/                # zdroj aplikace při lokálním sestavování
-  lib/
-  db/
-  public/
-  scripts/
+  compose.yaml
+  Dockerfile
+  .dockerignore
+  .env.server.example
+  .env                 # vytvoříte v následujícím kroku
   package.json
   package-lock.json
-  ...                 # ostatní potřebné build konfigurace daného vydání
+  vite.config.ts
+  next.config.ts
+  tsconfig.json
+  postcss.config.mjs
+  .openai/hosting.json  # součást build konfigurace; neobsahuje přístupové údaje
+  app/
+  components/
+  hooks/
+  lib/
+  db/
+  drizzle/
+  public/
+  scripts/
+  server/
+  vendor/
+  docs/
+  test/
+  ...                  # ponechte i ostatní konfigurační soubory z archivu
 ```
 
-Jde o **budoucí rozložení**. Názvy `/volume1` a `docker` musí odpovídat skutečnému svazku a sdílení na vašem NAS. Při distribuci hotového kontejnerového image by zdrojové adresáře ani Dockerfile nemusely být na NAS potřebné; rozhodne se při implementaci vydání. Databáze má mít trvalý svazek mimo zapisovatelnou vrstvu kontejneru. Záloha databáze a tajného klíče musí být oddělená od veřejného repozitáře.
+Nejjednodušší je nahrát kompletní rozbalený zdroj. Zachovejte i skryté soubory/adresáře s tečkou. Nenahrávejte vlastní node_modules, dist, .sites-runtime, .wrangler, .dev.vars ani databáze z vývojového počítače. Potřebné závislosti a build vzniknou uvnitř Docker buildu pro procesor NAS. EVrouter má vlastní adresář a projekt; neslučujte jej s KyberGuardem.
 
-## Co je nutné dopracovat
+## 2. Konfigurace `.env`
 
-1. Produkční serverový runtime kompatibilní se Synology architekturou CPU a zvoleným frameworkem; nepoužívat vývojový Wrangler jako veřejný server.
-2. Adaptér databáze z D1 na lokální SQLite nebo jinou serverovou DB. D1 se používá přímo nejen v `db/index.ts`, ale i v Renault/OCM API a station provideru; nestačí změnit jeden import.
-3. Vlastní ověřené uživatelské relace, registrace/správa účtů a bezpečnostní nastavení cookies. Zachovat izolaci vlastníků a Origin kontroly.
-4. Runtime konfiguraci tajného klíče, migrace při instalaci a konzistentní backup/restore.
-5. Dockerfile, Compose, trvalé svazky, healthcheck, běh pod neprivilegovaným uživatelem a ověřené sestavení pro cílovou architekturu NAS.
-6. Import stávajících profilů/cest s mapováním identit. Čisté přihlášení do jiného systému nezachová původní owner ID samo. Renault a OCM je možné propojit znovu; export z UI neobsahuje jejich tokeny.
-7. Integrační test přihlášení, dat, plánování a restartu kontejneru přes veřejnou HTTPS adresu.
+Zkopírujte `.env.server.example` jako `.env` ve stejné složce jako `compose.yaml`. Obsah:
 
-Tyto změny nejsou součástí pouhého uložení zdrojů na GitHub.
+```dotenv
+APP_URL=https://evrouter.stejskal.tech
+HTTP_PORT=3001
+```
 
-## Cílový postup v DSM po vydání balíčku
+Nepřidávejte cestu ani přihlašovací údaje do APP_URL. Port 3001 musí být volný. Klíče ani počáteční heslo není třeba vymýšlet nebo psát do Compose: generují se bezpečně v datovém svazku. `.env` nepatří do GitHubu.
 
-1. Ověřit model NAS, architekturu CPU, verzi DSM, dostupnost Container Manageru, paměť a volné porty. Současný repozitář podporu konkrétního NAS negarantuje.
-2. Ve File Station vytvořit `/volume1/docker/evrouter` a nahrát kompletní vydaný balíček.
-3. Vlastní nastavení uložit do `.env` podle budoucího Compose; uživatele a práva adresáře nastavit tak, aby datový svazek zapisoval pouze účet kontejneru/provozovatel.
-4. V **Container Manager → Projekt → Vytvořit** zvolit název `evrouter`, cestu `/volume1/docker/evrouter` a existující `compose.yaml`; sestavit/spustit projekt.
-5. Budoucí port například `127.0.0.1:3001` přesměrovat v DSM přes HTTPS reverzní proxy na samostatnou doménu. Tento port je pouze návrh, v současném zdroji není nakonfigurovaný.
-6. Nastavit DNS a certifikát pro tuto doménu. V **Ovládací panel → Přihlašovací portál → Upřesnit → Reverzní proxy** použít zdroj HTTPS/443 a cíl HTTP/127.0.0.1/3001. Zachovat správný veřejný host/protokol pro Origin a cookies.
-7. Ověřit přihlášení, izolaci dat, uložení profilu, plán, OCM, Renault a zachování dat po restartu. Nevystavovat samostatně databázi ani vývojový port.
+## 3. Container Manager
 
-Existující KyberGuard může zůstat na svém portu; EVrouter má mít vlastní projekt, vlastní databázi a vlastní tajné klíče. Nevkládat soubory EVrouteru do projektu KyberGuard.
+1. Otevřete **Container Manager → Projekt → Vytvořit**.
+2. Název projektu: `evrouter`.
+3. Cesta: `/volume1/docker/evrouter` (u jiného svazku cestu upravte).
+4. Zvolte použití existujícího `compose.yaml` a projekt sestavte/spusťte.
+5. Počkejte na instalaci npm a build. První sestavení může být podstatně pomalejší než aktualizace. V protokolu má být `EVrouter standalone ready` a stav kontejneru má přejít na healthy.
+
+Alternativa přes SSH v dané složce:
+
+```sh
+docker compose up -d --build
+docker compose ps
+```
+
+Kontejner běží jako neprivilegovaný uživatel, kořen souborového systému je pouze pro čtení. SQLite, klíče a relace jsou ve svazku `data` připojeném do `/data`. Compose projekt `evrouter` ho obvykle pojmenuje `evrouter_data`. Nevytvářejte pro něj dodatečné ruční bind mounty, pokud k tomu nemáte konkrétní důvod. V případě vlastního mountu musí mít UID/GID uživatele node (1000:1000) právo zapisovat a nastavovat oprávnění.
+
+## 4. DNS, HTTPS a proxy
+
+DNS záznam `evrouter.stejskal.tech` musí směřovat na správný veřejný vstup k NAS. Pokud už používáte jinou reverzní proxy/tunel pro KyberGuard, můžete přidat samostatný hostname stejným způsobem; nevystavujte vedle něj přímo vývojový server.
+
+V DSM: **Ovládací panel → Přihlašovací portál → Upřesnit → Reverzní proxy → Vytvořit**:
+
+| Nastavení | Hodnota |
+|---|---|
+| Název | EVrouter |
+| Zdroj — protokol | HTTPS |
+| Zdroj — hostitel | evrouter.stejskal.tech |
+| Zdroj — port | 443 |
+| Cíl — protokol | HTTP |
+| Cíl — hostitel | 127.0.0.1 |
+| Cíl — port | 3001 |
+
+Přiřaďte HTTPS certifikát pro `evrouter.stejskal.tech`. Proxy musí předávat skutečný veřejný host a `X-Forwarded-Proto: https`; pokud mění Host na interní, nastavte také `X-Forwarded-Host: evrouter.stejskal.tech`. Server důvěřuje pro forwarded host pouze hostiteli z APP_URL. Podvržené Sites identity hlavičky samostatný režim ignoruje.
+
+Port kontejneru je v Compose vázaný jen na loopback NAS. Vzdálený prohlížeč proto nemá přistupovat na `NAS-IP:3001`, ale na veřejnou HTTPS adresu. Není třeba otevírat port 3001 do internetu. Pokud DNS/proxy zatím nejsou hotové, nejprve je nastavte; jinak budou přihlášení/Origin kontroly správně odmítané.
+
+## 5. První účet a další uživatelé
+
+Pro vlastní účet není žádné výchozí heslo. V terminálu kontejneru Container Manageru spusťte:
+
+```sh
+node server/admin.mjs invitation
+```
+
+Nebo přes SSH ze složky projektu:
+
+```sh
+docker compose exec web node server/admin.mjs invitation
+```
+
+Zobrazí se privátní pozvánkový kód. Neposílejte jej do chatu, issue nebo GitHubu. Otevřete https://evrouter.stejskal.tech/login, klikněte **Mám pozvánku, vytvořit účet** a zadejte e-mail, jméno, vlastní heslo alespoň 12 znaků a kód. Přihlášení je vlastní pro tento server, nikoli účet ChatGPT nebo účet DSM.
+
+Dalším uživatelům můžete kód soukromě předat. Pozvánka není jednorázová a platí do její řízené změny; kdo ji zná, může vytvořit účet. Nenechávejte ji veřejnou. Samoobslužná obnova e-mailem ani e-mailové ověřování nejsou implementované. Jde o první serverovou verzi s registrací na pozvánku, nikoli hotový veřejný SaaS s administračním portálem.
+
+Heslo si uživatel může změnit přes **Heslo** v hlavičce. Správce ho může obnovit v interaktivním terminálu:
+
+```sh
+docker compose exec web node server/admin.mjs reset-password uzivatel@example.cz
+```
+
+Heslo se zadává skrytě dvakrát, nejde do argumentů příkazu ani shellové historie. Reset i uživatelská změna odvolají všechny relace účtu. Seznam účtů: `docker compose exec web node server/admin.mjs users`.
+
+## 6. Přenos dat ze Sites
+
+V původní aplikaci otevřete **Uložené cesty → Exportovat moje data**. Na novém serveru se přihlaste a v téže části zvolte **Importovat export**. Importuje se nejvýše 200 validních profilů/cest pod aktuální účet, nikoli pod původní owner ID. Shodné normalizované vstupy se přeskočí; nadlimitní počet se oznámí. Import nemaže již uložená data. JSON nejvýše 1 MB.
+
+Renault propojení a OCM klíč nejsou v exportu. Nastavte je znovu přímo v nové aplikaci. Není třeba kopírovat produkční tajný klíč ze Sites. Nová SQLite a nový šifrovací klíč jsou samostatné.
+
+## 7. Aktualizace a zálohy
+
+Před aktualizací proveďte konzistentní SQLite zálohu:
+
+```sh
+docker compose exec web node server/admin.mjs backup
+```
+
+Příkaz vypíše cestu uvnitř `/data/backups/`. Konkrétní soubor si z kontejneru zkopírujte mimo NAS například přes `docker compose cp web:/data/backups/VYPSANY_SOUBOR.db ./`. Samostatně bezpečně zálohujte `/data/encryption.key` a `/data/registration.code`. Bez původního šifrovacího klíče není možné obnovit Renault/OCM propojení. Záloha databáze sama tyto soubory neobsahuje.
+
+Pro jednoduchou úplnou zálohu svazku projekt nejprve zastavte a zálohujte celý datový svazek včetně SQLite/WAL a klíčů podporovanými prostředky NAS. Živý soubor evrouter.db nekopírujte samostatně bez SQLite backup API. Obnovu provádějte při zastavené aplikaci do prázdného datového svazku se správným vlastníkem, pak spusťte stejnou nebo kompatibilní verzi a ověřte přihlášení i propojení.
+
+Aktualizujte zdrojové soubory, zachovejte vlastní `.env` a datový svazek a spusťte `docker compose up -d --build`. SQL migrace se evidují s kontrolními součty a aplikují automaticky pouze jednou. Již aplikované SQL soubory neupravujte. Neprovádějte `docker compose down -v`, pokud chcete zachovat data; `-v` maže svazky. Starší aplikace nemusí být kompatibilní s novým schématem.
+
+## Ověření a omezení
+
+Lokálně byl spuštěný skutečný produkční Node server, ověřeny účty a izolace přes HTTP, import, persistence po restartu, HTTPS proxy i plánování v prohlížeči. Docker/Compose kontroluje workflow `.github/workflows/ci.yml`, pokud jej GitHub povoluje; skutečný stav běhu je na kartě Actions. Fyzický Synology NAS v tomto prostředí není připojený. Úspěšný obecný Docker test nezaručuje dostupnost Container Manageru nebo dostatek prostředků u konkrétního NAS.
 
 Oficiální odkazy: [Container Manager — Project](https://kb.synology.com/en-global/DSM/help/ContainerManager/docker_project?version=7), [DSM — Reverse Proxy](https://kb.synology.com/en-in/DSM/help/DSM/AdminCenter/system_login_portal_advanced).

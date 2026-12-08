@@ -1,0 +1,50 @@
+// Run after npm run build:server. Uses an isolated database and real production HTTP.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {defaultVehicle} from '../lib/energy.mjs';
+const data=await mkdtemp(join(tmpdir(),'evrouter-http-')),port=process.env.TEST_PORT??'5181',origin='http://127.0.0.1:'+port;
+let child,logs='';
+async function start(publicOrigin=origin){child=spawn(process.execPath,['server/start.mjs'],{env:{...process.env,APP_URL:publicOrigin,PORT:port,HOST:'127.0.0.1',DATA_DIR:data},stdio:['ignore','pipe','pipe']});child.stdout.on('data',v=>logs+=v);child.stderr.on('data',v=>logs+=v);for(let n=0;n<100;n++){if(child.exitCode!==null)throw new Error('Production server failed: '+logs);try{const r=await fetch(origin+'/api/health');if(r.ok)return;}catch{}await new Promise(r=>setTimeout(r,100));}throw new Error('Server did not become ready: '+logs);}
+async function stop(){if(child&&child.exitCode===null){child.kill('SIGTERM');await once(child,'exit');}}
+async function post(path,payload,cookie='',extra={}){return fetch(origin+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',cookie,...extra},body:JSON.stringify(payload)});}
+try{
+ await start();
+ assert.equal((await fetch(origin+'/api/records',{headers:{'oai-authenticated-user-id':'fake','oai-authenticated-user-email':'fake@example.test'}})).status,401);
+ const home=await (await fetch(origin)).text();assert.ok(home.includes('/login'));assert.ok(!home.includes('Přihlásit se účtem ChatGPT'));
+ assert.equal((await fetch(origin+'/login')).status,200);
+ const invitation=(await readFile(join(data,'registration.code'),'utf8')).trim();
+ const cookieFor=async email=>{const r=await post('/api/auth',{action:'register',email,name:'HTTP test',password:'only-a-test-password-2026',registrationCode:invitation});assert.equal(r.status,200,await r.text());return r.headers.get('set-cookie').split(';')[0];};
+ const alice=await cookieFor('alice@example.test'),bob=await cookieFor('bob@example.test');
+ const saved=await post('/api/records',{kind:'profile',payload:{...defaultVehicle,name:'Alice vehicle'}},alice);assert.equal(saved.status,200,await saved.clone().text());const {id}=await saved.json();
+ const own=await (await fetch(origin+'/api/records',{headers:{cookie:alice}})).json();assert.equal(own.length,1);assert.equal(own[0].payload.name,'Alice vehicle');
+ assert.deepEqual(await (await fetch(origin+'/api/records',{headers:{cookie:bob}})).json(),[]);
+ assert.equal((await post('/api/records',{kind:'profile',id,payload:defaultVehicle},bob)).status,404);
+ assert.equal((await post('/api/records',{kind:'profile',payload:defaultVehicle},alice,{Origin:'https://evil.test'})).status,403);
+ const exported={version:1,records:[{kind:'profile',owner:'bob',payload:{...defaultVehicle,name:'Imported profile'}},{kind:'trip',payload:{vehicle:defaultVehicle,points:[{name:'Praha',lat:50.0755,lon:14.4378},{name:'Brno',lat:49.1951,lon:16.6068}],manualStations:[],settings:{startSoc:90,reserve:15,maxCharge:90,departure:new Date().toISOString()}}}]};
+ const imported=await post('/api/records/import',exported,alice);assert.equal(imported.status,200,await imported.clone().text());assert.equal((await imported.json()).imported,2);
+ const repeat=await post('/api/records/import',exported,alice);assert.equal((await repeat.json()).duplicates,2);
+ assert.deepEqual(await (await fetch(origin+'/api/records',{headers:{cookie:bob}})).json(),[]);
+ assert.equal((await post('/api/records/import',{version:1,records:[{kind:'profile',payload:{name:'broken'}}]},alice)).status,400);
+
+ const stations=await (await fetch(origin+'/api/stations',{headers:{cookie:alice}})).json();assert.ok(stations.stations.length>2000);
+ const secret='ocm-only-a-test-key-never-sent-upstream';assert.equal((await post('/api/charging-source',{key:secret},alice)).status,200);
+ assert.equal((await (await fetch(origin+'/api/charging-source',{headers:{cookie:alice}})).json()).configured,true);
+ assert.equal((await (await fetch(origin+'/api/charging-source',{headers:{cookie:bob}})).json()).configured,false);
+ assert.ok(!(await readFile(join(data,'evrouter.db'))).includes(Buffer.from(secret)));
+ await stop();await start();
+ assert.ok((await (await fetch(origin+'/api/records',{headers:{cookie:alice}})).json()).some(r=>r.id===id));
+ assert.equal((await (await fetch(origin+'/api/charging-source',{headers:{cookie:alice}})).json()).configured,true);
+ const logout=await post('/api/auth',{action:'logout'},alice);assert.equal(logout.status,200);assert.equal((await fetch(origin+'/api/records',{headers:{cookie:alice}})).status,401);
+ assert.equal((await post('/api/auth',{action:'login',email:'alice@example.test',password:'only-a-test-password-2026'})).status,200);
+ await stop();await start('https://evrouter.test');
+ const proxyHeaders={Origin:'https://evrouter.test','Content-Type':'application/json','X-Forwarded-Host':'evrouter.test','X-Forwarded-Proto':'https'};
+ const proxied=await fetch(origin+'/api/auth',{method:'POST',headers:proxyHeaders,body:JSON.stringify({action:'login',email:'alice@example.test',password:'only-a-test-password-2026'})});assert.equal(proxied.status,200,await proxied.clone().text());assert.ok(proxied.headers.get('set-cookie').includes('__Host-evrouter_session='));assert.ok(proxied.headers.get('set-cookie').includes('; Secure'));
+ const proxyCookie=proxied.headers.get('set-cookie').split(';')[0];const proxyRecord=await fetch(origin+'/api/records',{method:'POST',headers:{...proxyHeaders,cookie:proxyCookie},body:JSON.stringify({kind:'profile',payload:{...defaultVehicle,name:'Proxy HTTPS profile'}})});assert.equal(proxyRecord.status,200,await proxyRecord.clone().text());
+ assert.equal((await fetch(origin+'/api/auth',{method:'POST',headers:{...proxyHeaders,'X-Forwarded-Host':'evil.test'},body:JSON.stringify({action:'logout'})})).status,403);
+ console.log('HTTPS reverse proxy: trusted public origin, Secure cookie and rejection of forged forwarded host passed.');
+ console.log('Production HTTP: own-account login, spoof rejection, CSRF, isolation, records, station catalogue, encrypted OCM, restart persistence and logout passed.');
+}finally{await stop();await rm(data,{recursive:true,force:true});}

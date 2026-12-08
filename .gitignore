@@ -61,3 +61,8 @@ yarn-error.log*
 /backups/
 *.tar.gz
 *.zip
+
+# Standalone persistent server data
+/data-server/
+
+!.env.server.example

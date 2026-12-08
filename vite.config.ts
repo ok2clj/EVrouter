@@ -1,4 +1,6 @@
 import vinext from "vinext";
+import {resolve} from "node:path";
+import {mkdirSync,writeFileSync} from "node:fs";
 import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
@@ -38,6 +40,13 @@ const localBindingConfig = {
 };
 
 export default defineConfig(async ({ command }) => {
+  if(process.env.EVROUTER_RUNTIME==='standalone')return {
+    resolve:{alias:[
+      {find:'cloudflare:workers',replacement:resolve('server/env.mjs')},
+      {find:/.*runtime-identity\.mjs$/,replacement:resolve('server/identity.mjs')}
+    ]},
+    plugins:[vinext(),{name:'evrouter-standalone-manifest',closeBundle(){mkdirSync('dist/server',{recursive:true});writeFileSync('dist/server/evrouter-runtime.json',JSON.stringify({runtime:'standalone'}));}}],
+  };
   configureToolEnvironment(process.cwd());
 
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.

@@ -2,7 +2,7 @@
 
 ## Implementovaný provoz
 
-EVrouter je aplikace React / TypeScript s Vinext a Vite. Serverová část používá Cloudflare Workers a D1. Projekt obsahuje také pomocnou infrastrukturu starteru Sites; ne všechny přibalené UI komponenty či connector helpery jsou používány plánovačem.
+EVrouter je aplikace React / TypeScript s Vinext a Vite. Serverová část má dva build režimy: Sites používá Cloudflare Workers a D1; standalone používá produkční Node.js 24 a lokální SQLite přes testovaný adaptér rozhraní D1. SQL aplikačních endpointů zůstává stejné. Projekt obsahuje také pomocnou infrastrukturu starteru Sites; ne všechny přibalené UI komponenty či connector helpery jsou používány plánovačem.
 
 ```mermaid
 flowchart LR
@@ -56,8 +56,21 @@ flowchart LR
 | `charging_credentials` | Šifrovaný OCM klíč na vlastníka |
 | `charging_cache` | OCM odpověď podle vlastníka a obdélníku; expirace 1 hodina |
 
-Migrace 0000 vytváří records, 0001 Renault a 0002 OCM. SQL je součástí repozitáře; skutečná databáze nikoli. Cache jsou provozní data, nikoli autoritativní seznam stanic. Automatická deduplikace se provádí jen uvnitř stejného zdroje a původního provozovatele podle zaokrouhlené polohy. MPO a OCM proto mohou obsahovat duplicitní fyzická místa.
+Migrace 0000 vytváří records, 0001 Renault a 0002 OCM. SQL je součástí repozitáře; skutečná databáze nikoli. Standalone eviduje použité migrace a kontrolní součty v server_migrations a přidává server_users, server_sessions a server_limits. Cache jsou provozní data, nikoli autoritativní seznam stanic. Automatická deduplikace se provádí jen uvnitř stejného zdroje a původního provozovatele podle zaokrouhlené polohy. MPO a OCM proto mohou obsahovat duplicitní fyzická místa.
 
 ## Stav v prohlížeči
 
 Výběr vzhledu, mapy a provozovatelů je v localStorage. Provozovatelé jsou oddělení klíčem obsahujícím e-mail účtu; nejde o bezpečnostní hranici. Heslo Renaultu a nedokončené formuláře zůstávají pouze v paměti. Trasy, profily a počasí při běžné práci žijí v React stavu; úspěšná environmentální data mají paměťovou cache 10 minut. Uložené cesty jsou serverové vstupy, nikoli archiv odpovědí externích služeb.
+
+
+## Samostatný server
+
+`npm run build:server` nastaví build režim v samostatném procesu. Vite v tomto režimu nepřidává Sites, connector preview ani Cloudflare plugin. Přesměruje `cloudflare:workers` na `server/env.mjs` a celý modul `lib/runtime-identity.mjs` na `server/identity.mjs`. Klient nemůže přepnout režim hlavičkou nebo parametrem. `npm run build` zachovává původní konfiguraci Sites.
+
+`server/start.mjs` vyžaduje standalone manifest buildu a APP_URL. Spustí produkční Vinext server, nastaví povolený forwarded host podle APP_URL a podporuje ukončení SIGTERM/SIGINT s uzavřením SQLite. DB adaptér v server/database.mjs poskytuje prepare/bind/first/all/raw/run a synchronně transakční batch; používaná rozhraní Drizzle D1 mají integrační testy. Jde o jeden proces a jeden lokální svazek, nikoli síťovou nebo horizontálně škálovanou databázi.
+
+Trvalý stav inicializuje server/state.mjs: evrouter.db, encryption.key a registration.code v DATA_DIR, v Dockeru /data. Stav je singleton napříč serverovými bundle moduly. Existující šifrovací klíč nelze omylem přepsat odlišnou env hodnotou. SQL migrace se aplikují v pořadí při startu a změna kontrolního součtu již použité migrace zastaví start.
+
+server/auth.mjs implementuje pozvánkovou registraci, scrypt hesla, náhodné tokeny relací s uloženým SHA-256, expiraci sedm dní, HttpOnly/SameSite=Lax/Secure cookies pro HTTPS, limitování a odvolání relací. APP_URL dovoluje HTTP jen pro loopback testování. Samostatná identita ignoruje všechny Sites hlavičky. Nové stránky /login, /logout a /account sdílejí klientský formulář; serverové /api/auth na Sites vrací 404. Import /api/records/import funguje v obou režimech a vždy ukládá pod aktuální identitu.
+
+Docker má neprivilegovaného uživatele node, read-only root, zapisovatelný /data, dočasný /tmp a healthcheck /api/health. Runtime image obsahuje sestavený server, serverové pomocné skripty, SQL a závislosti; nepřenáší lokální databáze ani tajné hodnoty ze zdroje.

@@ -2,7 +2,7 @@
 
 ## První plán
 
-1. Přihlaste se do EVrouteru účtem ChatGPT. Toto přihlášení funguje na současném hostingu Sites.
+1. Na Sites se přihlaste účtem ChatGPT. Na vlastním serveru použijte vlastní e-mail a heslo; účet vytvoříte na /login s pozvánkovým kódem od správce. Přihlášení těchto dvou hostingů je oddělené.
 2. V **Moje vozidla** vytvořte profil se skutečnými parametry auta a uložte jej k účtu. Výchozí profil je pouze vzor.
 3. V plánovači vyberte výchozí a cílové místo z nabídky hledání. Volitelně přidejte průjezdní body; jejich pořadí se zachová.
 4. Zvolte odjezd nyní nebo během dalších sedmi dní, počáteční nabití, rezervu a cílové nabití zastávek.
@@ -57,7 +57,7 @@ V části My Renault povolte propojení, zadejte údaje přímo do formuláře a
 
 ## Uložení a export
 
-Profily i cesty se ukládají k účtu na server; limit je 200 záznamů dohromady. Uložená cesta obsahuje vstupní parametry, vlastní body, provozovatele a index vybrané varianty, nikoli zmrazený výsledek nebo předpověď. Po načtení ji přepočítejte. Export JSON obsahuje vlastní uložené profily a cesty; automatický import JSON zatím není implementovaný. Export neobsahuje Renault token ani OCM klíč.
+Profily i cesty se ukládají k účtu na server; limit je 200 záznamů dohromady. Uložená cesta obsahuje vstupní parametry, vlastní body, provozovatele a index vybrané varianty, nikoli zmrazený výsledek nebo předpověď. Po načtení ji přepočítejte. Export JSON obsahuje vlastní uložené profily a cesty; přenos provedete přes **Importovat export** v části Uložené cesty. Import validuje data, přiřadí je aktuálnímu účtu a přeskočí shodné normalizované vstupy; limit je 1 MB a 200 položek. Export neobsahuje Renault token ani OCM klíč.
 
 ## Když plán nevychází
 
