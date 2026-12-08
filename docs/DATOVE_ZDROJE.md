@@ -2,12 +2,12 @@
 
 ## Stanice MPO ČR
 
-Přibalená data jsou v `data/mpo-cz.json`: veřejný seznam ke dni **31. 10. 2026**, 3 796 použitelných záznamů s Type 2/CCS pro osobní a lehká užitková vozidla. Čtyři nepoužitelné řádky se vynechávají, část pro těžká vozidla se neimportuje. Slučování stojanů pro zobrazení snižuje počet míst. Nejde o živé údaje ani automaticky aktualizovaný seznam.
+Přibalená data jsou v `data/mpo-cz.json`: veřejný seznam ke dni **31. 10. 2026**, 3 796 použitelných záznamů s Type 2/CCS pro osobní a lehká užitková vozidla. Čtyři nepoužitelné řádky se vynechávají, část pro těžká vozidla se neimportuje. Slučování stojanů pro zobrazení snižuje počet míst. Nejde o živé údaje. Na vlastním serveru lze seznam ručně aktualizovat ve webové administraci; na Sites zůstává přibalený snímek.
 
 - [Zdrojová stránka MPO](https://mpo.gov.cz/cz/energetika/statistika/statistika-a-evidence-cerpacich-a-dobijecich-stanic/seznam-verejne-pristupnych-dobijecich-stanic--280706/)
 - [Použitý XLSX](https://mpo.gov.cz/assets/cz/energetika/statistika/statistika-a-evidence-cerpacich-a-dobijecich-stanic/2026/11/Seznam_verDS_2026_10_31_v00.xlsx)
 
-Import: `python3 scripts/import-mpo.py /cesta/Seznam_verDS_2026_10_31_v00.xlsx`. Používá standardní ZIP/XML parser, nevyžaduje Excel ani Python balíčky. Zachovává zdroj, datum a SHA-256; originál nemění. Skript je připraven pro konkrétní rozložení sešitu. Při novém vydání nejprve zkontrolujte hlavičky, souřadnice, druhy konektorů, datové URL a datum ve skriptu; teprve poté generujte nový snímek a spusťte testy. Automatická pravidelná aktualizace zatím není nasazená. Otevírací doba se zobrazuje, ale není automaticky vyhodnocovaná.
+Import: `python3 scripts/import-mpo.py /cesta/Seznam_verDS_2026_10_31_v00.xlsx`. Používá standardní ZIP/XML parser, nevyžaduje Excel ani Python balíčky. Zachovává zdroj, datum a SHA-256; originál nemění. Skript je připraven pro konkrétní rozložení sešitu. Při novém vydání nejprve zkontrolujte hlavičky, souřadnice, druhy konektorů, datové URL a datum ve skriptu; teprve poté generujte nový snímek a spusťte testy. Na vlastním serveru je v /admin dostupná ruční aktualizace přímo z oficiální stránky MPO, bez Pythonu. Používá parser server/mpo-update.mjs a uloží ověřený katalog do SQLite; mapa i plánování následně používají tentýž katalog. Kontroluje datum vydání a rozložení sloupců, nejméně 1 000 záznamů a pokles nejvýše o 25 % proti předchozímu seznamu. Nepodporovaný formát vyžaduje úpravu importu, původní data se zachovají. Pravidelná automatická aktualizace není nasazená. Otevírací doba se zobrazuje, ale není automaticky vyhodnocovaná.
 
 ## Open Charge Map
 

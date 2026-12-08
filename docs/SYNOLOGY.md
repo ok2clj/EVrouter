@@ -90,7 +90,7 @@ Port kontejneru je v Compose vázaný jen na loopback NAS. Vzdálený prohlíže
 
 ## 5. První účet a další uživatelé
 
-„Správce serveru“ zde znamená uživatele s oprávněním ke správě NAS/Container Manageru. Ve webu EVrouteru zatím neexistuje samostatná administrátorská role ani účet admin s výchozím heslem. Pro získání pozvánky tedy nejprve použijte své běžné správcovské přihlášení do DSM, nikoli přihlašovací formulář EVrouteru.
+První účet vytvořte pomocí pozvánky získané v terminálu Container Manageru. Aplikace nevytváří výchozí účet admin ani automaticky nepovyšuje prvního registrovaného uživatele. Roli správce svému existujícímu účtu přidělíte příkazem grant-admin níže. Přihlášení DSM a EVrouteru jsou oddělená.
 
 Pro vlastní účet není žádné výchozí heslo. V terminálu kontejneru Container Manageru spusťte:
 
@@ -107,7 +107,7 @@ docker compose exec web node server/admin.mjs invitation
 
 Zobrazí se privátní pozvánkový kód. Neposílejte jej do chatu, issue nebo GitHubu. Otevřete https://evrouter.stejskal.tech/login, klikněte **Mám pozvánku, vytvořit účet** a zadejte e-mail, jméno, vlastní heslo alespoň 12 znaků a kód. Přihlášení je vlastní pro tento server, nikoli účet ChatGPT nebo účet DSM.
 
-Dalším uživatelům můžete kód soukromě předat. Pozvánka není jednorázová a platí do její řízené změny; kdo ji zná, může vytvořit účet. Nenechávejte ji veřejnou. Samoobslužná obnova e-mailem ani e-mailové ověřování nejsou implementované. Jde o první serverovou verzi s registrací na pozvánku, nikoli hotový veřejný SaaS s administračním portálem.
+Původní kód z příkazu invitation je sdílený a platí do jeho řízené změny; kdo jej zná, může vytvořit účet. Dalším uživatelům nyní vytvářejte raději jednorázové pozvánky ve webové administraci. Samoobslužná obnova e-mailem ani e-mailové ověřování nejsou implementované.
 
 Pokud jste pozvánku sdíleli nebo potřebujete její výměnu, v aktualizované verzi spusťte:
 
@@ -185,3 +185,20 @@ sudo docker compose --env-file .env up -d --build --force-recreate web
 ```
 
 Samotné sestavení nenahradí běžící kontejner. Příkaz zachová databázi v existujícím svazku data.
+
+## Webová administrace: pozvánky a MPO
+
+Po aktualizaci souborů kontejner znovu vytvořte příkazem `sudo docker compose --env-file .env up -d --build --force-recreate web`. Databáze se rozšíří automaticky, účty a uložené cesty zůstanou zachované.
+
+V terminálu **běžícího kontejneru** jednou spusťte (nahraďte e-mail svým již registrovaným účtem EVrouteru):
+
+```sh
+node server/admin.mjs grant-admin vas-email@example.cz
+```
+
+Z terminálu NAS lze použít `sudo docker compose exec web node server/admin.mjs grant-admin vas-email@example.cz`. Poté obnovte stránku plánovače. V horní liště se objeví **Správa**, případně otevřete `https://evrouter.stejskal.tech/admin`. Přihlaste se stejným účtem EVrouteru; nové heslo se nevytváří. Běžný účet administraci ani její API používat nemůže. Roli lze odebrat příkazem `node server/admin.mjs revoke-admin EMAIL`; změna platí i pro již přihlášené relace. Přidělování rolí zůstává výhradně v terminálu.
+
+- **Vytvořit jednorázovou pozvánku:** platnost 1, 7 nebo 30 dní. Kód/odkaz se zobrazí pouze po vytvoření, databáze uchovává jen jeho SHA-256. Pozvánku lze před použitím zrušit. Odkaz předvyplní registrační formulář, příjemce si sám zvolí heslo. Odkaz nikomu automaticky neodesílá. Původní sdílený kód z terminálu zůstává platný do výměny přes rotate-invitation.
+- **Aktualizovat MPO nabíječky:** server najde nejnovější podporovaný XLSX na oficiální stránce MPO, ověří datum, sloupce, souřadnice, konektory a počet použitelných záznamů. Změnu uloží do SQLite v trvalém svazku. Není potřeba znovu sestavovat obraz ani restartovat aplikaci. V plánovači obnovte stránku a přepočítejte dřívější trasu.
+
+Aktualizace je ruční, nejvýše jednou za minutu, se společným zámkem proti souběhu. Při výpadku MPO, změně formátu, nečekaném poklesu počtu stanic nebo starším vydání zůstanou původní data. Administrace ukazuje datum evidence, počet záznamů, poslední úspěšnou kontrolu a případnou chybu. Stav „beze změny“ znamená, že MPO poskytuje stejný soubor. Nejde o živé údaje ani kontrolu obsazenosti. Záloha SQLite zahrnuje správce, pozvánky i stažený katalog.

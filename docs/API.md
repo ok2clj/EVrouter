@@ -78,7 +78,7 @@ Heslo není trvale uložené. Všechny akce jsou pouze vůči vlastní identitě
 | logout | žádná | Zneplatnění aktuální relace a smazání cookie |
 | password | password (současné), newPassword (12–256) | Změna hashe, odvolání všech relací a smazání cookie |
 
-Hesla ani tokeny se nevracejí v JSON. Chybný e-mail i heslo mají stejnou login odpověď. Registrace má sdílený privátní pozvánkový kód serveru, nejde o jednorázovou pozvánku ani e-mailové ověření. Při překročení limitů vrací 429; při plné kapacitě hashování 503. GET /logout jen zobrazuje potvrzení, odhlášení provádí až POST.
+Hesla ani tokeny se nevracejí v JSON. Chybný e-mail i heslo mají stejnou login odpověď. Registrace přijímá původní sdílený privátní kód serveru nebo platnou jednorázovou pozvánku vytvořenou správcem. Jednorázová pozvánka se spotřebuje ve stejné transakci jako vytvoření účtu, včetně ochrany proti souběžnému použití. E-mailové ověření není implementované. Při překročení limitů vrací 429; při plné kapacitě hashování 503. GET /logout jen zobrazuje potvrzení, odhlášení provádí až POST.
 
 `POST /api/records/import` přijímá export `{version:1,records:[{kind:"profile"|"trip",payload:...}]}` do 1 MB a 200 položek. Všechna vstupní data nejprve projdou schématem. ID/vlastník z exportu se nepřebírají, nové záznamy patří přihlášenému uživateli. Odpověď `{imported,duplicates,limited}` uvádí skutečně vložené položky, shodné normalizované vstupy a položky nad limitem 200. Import nedestruktivně doplňuje data; nemaže staré. Může importovat jen část při nedostatku místa. Renault a OCM propojení se neimportují.
 
@@ -86,3 +86,13 @@ Hesla ani tokeny se nevracejí v JSON. Chybný e-mail i heslo mají stejnou logi
 
 
 Geokodér se volá pouze explicitním potvrzením hledání. Parametr mode=manual je povinný i pro externí klienty; nesmí sloužit k implementaci automatického doplňování přes veřejný Nominatim. Neoznačené požadavky starých klientů vrátí 400 s výzvou k obnovení stránky. Photon má timeout 4 s a dočasný cooldown po výpadku, Nominatim timeout 10 s. Výsledky včetně prázdných se cachují v DB 24 hodin, nejvýše 500 položek. Hash klíče vychází z normalizovaného dotazu, syrový dotaz není v ID. Geocoding_limits zajišťuje společnou prodlevu alespoň 1,1 s mezi zahájením dotazů Nominatim napříč uživateli a workery. 403/429 Nominatim ukládá cooldown, respektuje Retry-After (nejméně 60 sekund) a automaticky se neopakuje. 429 aplikace vrací také Retry-After.
+
+## Administrace samostatného serveru
+
+`GET /api/admin` vrací metadata MPO a nejvýše 50 posledních pozvánek (bez kódů a hashů). `POST /api/admin` přijímá JSON:
+
+- `{ "action": "mpo-update" }`: kontrola/aktualizace oficiálního MPO XLSX, limit 1/min, stažení nejvýše 25 s a 10 MB, HTML 2 MB; nové katalogové údaje nahradí předchozí atomicky až po validaci.
+- `{ "action": "invitation-create", "days": 7 }`: platnost 1, 7 nebo 30 dní; vrací kód a odkaz pouze při vytvoření. Nejvýše 100 současně aktivních pozvánek.
+- `{ "action": "invitation-revoke", "id": "..." }`: zrušení nepoužité pozvánky.
+
+Vyžaduje aktuální vlastní relaci s rolí správce ověřenou v databázi. Nepřihlášený dostane 401, běžný uživatel 403. Mutace vyžadují přesný Origin, JSON a tělo nejvýše 2 000 znaků. Odpovědi jsou no-store. Na Sites endpoint vrací 404. Roli přiděluje výhradně CLI `grant-admin EMAIL`, odebírá `revoke-admin EMAIL`; běžné přihlášení ani pozvánka roli neudělí.

@@ -1,7 +1,7 @@
-import {env} from 'cloudflare:workers';import mpo from '../data/mpo-cz.json';
+import {env} from 'cloudflare:workers';import {mpoDataset} from './mpo-data.mjs';
 import {unseal} from './renault/crypto.mjs';import {routeBounds,inBounds,mergeStations,fetchOCM} from './charging-sources.mjs';
 export async function stationsForRoutes(routes:any[],owner:string){
- const bounds=routeBounds(routes),warnings:string[]=[];let stations:any[]=mpo.stations.filter(s=>inBounds(s,bounds));
+ const mpo=mpoDataset(),bounds=routeBounds(routes),warnings:string[]=[];let stations:any[]=mpo.stations.filter((s:any)=>inBounds(s,bounds));
  const sources:any[]=[{name:'MPO ČR',url:mpo.sourceUrl,date:mpo.asOf,count:stations.length}];
  const row=await env.DB!.prepare('SELECT sealed FROM charging_credentials WHERE owner=?').bind(owner).first<{sealed:string}>();
  if(row&&env.RENAULT_TOKEN_KEY){

@@ -19,6 +19,10 @@ export function openDatabase(path,migrations){
  CREATE TABLE IF NOT EXISTS server_sessions (hash TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES server_users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS server_sessions_owner ON server_sessions(owner);
  CREATE TABLE IF NOT EXISTS server_limits (id TEXT PRIMARY KEY, until INTEGER NOT NULL, count INTEGER NOT NULL);`);
+ sqlite.exec(`CREATE TABLE IF NOT EXISTS server_admins (owner TEXT PRIMARY KEY REFERENCES server_users(id) ON DELETE CASCADE);
+ CREATE TABLE IF NOT EXISTS server_invitations (id TEXT PRIMARY KEY, hash TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, expires INTEGER NOT NULL, used INTEGER, revoked INTEGER, creator TEXT NOT NULL REFERENCES server_users(id));
+ CREATE TABLE IF NOT EXISTS server_catalogues (id TEXT PRIMARY KEY, payload TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS server_jobs (id TEXT PRIMARY KEY, attempted INTEGER NOT NULL, running_until INTEGER NOT NULL, checked INTEGER, status TEXT, error TEXT);`);
  function prepare(sql,params=[]){
   function execute(method){const s=sqlite.prepare(sql);if(method==='raw'){s.setReturnArrays(true);return s.all(...params);}
    if(method==='first')return s.get(...params)??null;

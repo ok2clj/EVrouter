@@ -6,6 +6,7 @@ export type ChatGPTUser = {
   displayName: string;
   email: string;
   fullName: string | null;
+  isAdmin?: boolean;
 };
 
 export {standalone} from '../lib/runtime-identity.mjs';

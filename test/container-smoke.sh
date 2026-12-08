@@ -20,6 +20,7 @@ assert.deepEqual(await (await fetch(origin+'/api/records',{headers:{cookie}})).j
 assert.ok((await (await fetch(origin+'/api/stations',{headers:{cookie}})).json()).stations.length>2000);
 console.log('Docker registration, authenticated records and station data passed.');
 JS
+docker exec evrouter-ci node server/admin.mjs grant-admin docker@example.test
 docker restart evrouter-ci >/dev/null
 for attempt in $(seq 1 30); do
   if curl --silent --fail http://127.0.0.1:5183/api/health >/dev/null; then break; fi
@@ -30,5 +31,8 @@ node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
 const origin='http://127.0.0.1:5183';
 const r=await fetch(origin+'/api/auth',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({action:'login',email:'docker@example.test',password:'only-a-test-password-for-ci'})});
-assert.equal(r.status,200,await r.text());console.log('Docker restart persistence passed.');
+assert.equal(r.status,200,await r.text());
+const cookie=r.headers.get('set-cookie').split(';')[0];
+const admin=await fetch(origin+'/api/admin',{headers:{cookie}});assert.equal(admin.status,200);assert.ok((await admin.json()).mpo.count>2000);
+console.log('Docker restart persistence, administrator role and catalogue metadata passed.');
 JS

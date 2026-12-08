@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
+import {DatabaseSync} from 'node:sqlite';
 import {defaultVehicle} from '../lib/energy.mjs';
 const data=await mkdtemp(join(tmpdir(),'evrouter-http-')),port=process.env.TEST_PORT??'5181',origin='http://127.0.0.1:'+port;
 let child,logs='';
@@ -24,6 +25,22 @@ try{
  const invitation=(await readFile(join(data,'registration.code'),'utf8')).trim();
  const cookieFor=async email=>{const r=await post('/api/auth',{action:'register',email,name:'HTTP test',password:'only-a-test-password-2026',registrationCode:' \n'+invitation+'\r\n '});assert.equal(r.status,200,await r.text());return r.headers.get('set-cookie').split(';')[0];};
  const alice=await cookieFor('alice@example.test'),bob=await cookieFor('bob@example.test');
+ assert.equal((await fetch(origin+'/api/admin')).status,401);
+ assert.equal((await fetch(origin+'/api/admin',{headers:{cookie:alice}})).status,403);
+ assert.equal((await post('/api/admin',{action:'mpo-update'},bob,{'oai-authenticated-user-id':'admin'})).status,403);
+ execFileSync(process.execPath,['server/admin.mjs','grant-admin','alice@example.test'],{env:{...process.env,APP_URL:origin,DATA_DIR:data},stdio:['ignore','pipe','pipe']});
+ assert.equal((await fetch(origin+'/api/admin',{headers:{cookie:alice}})).status,200);
+ assert.ok((await (await fetch(origin,{headers:{cookie:alice}})).text()).includes('href="/admin"'));
+ assert.equal((await post('/api/admin',{action:'invitation-create',days:7},alice,{Origin:'https://evil.test'})).status,403);
+ const created=await post('/api/admin',{action:'invitation-create',days:7},alice);assert.equal(created.status,200);const invite=await created.json();assert.ok(invite.link.startsWith(origin+'/login#invitation='));
+ const overview=await (await fetch(origin+'/api/admin',{headers:{cookie:alice}})).json();assert.ok(!JSON.stringify(overview).includes(invite.code));
+ const consume=email=>post('/api/auth',{action:'register',email,name:'Invited',password:'only-a-test-password-2026',registrationCode:invite.code});
+ const raced=await Promise.all([consume('invite-one@example.test'),consume('invite-two@example.test')]);assert.deepEqual(raced.map(r=>r.status).sort(),[200,403]);
+ const invitedCookie=raced.find(r=>r.status===200).headers.get('set-cookie').split(';')[0];assert.equal((await fetch(origin+'/api/admin',{headers:{cookie:invitedCookie}})).status,403);
+ const revokeInvite=await (await post('/api/admin',{action:'invitation-create',days:1},alice)).json();
+ const revokeId=revokeInvite.invitations.find(i=>!i.used&&!i.revoked).id;
+ assert.equal((await post('/api/admin',{action:'invitation-revoke',id:revokeId},alice)).status,200);
+ assert.equal((await post('/api/auth',{action:'register',email:'revoked@example.test',name:'Revoked',password:'only-a-test-password-2026',registrationCode:revokeInvite.code})).status,403);
  assert.equal((await fetch(origin+'/api/search?q=Praha',{headers:{cookie:alice}})).status,400);assert.deepEqual(await (await fetch(origin+'/api/search?mode=manual&q=ab',{headers:{cookie:alice}})).json(),[]);
 
  const nextInvitation=execFileSync(process.execPath,['server/admin.mjs','rotate-invitation'],{env:{...process.env,APP_URL:origin,DATA_DIR:data},stdio:['ignore','pipe','pipe']}).toString().trim();assert.notEqual(nextInvitation,invitation);
@@ -43,11 +60,16 @@ try{
  assert.equal((await post('/api/records/import',{version:1,records:[{kind:'profile',payload:{name:'broken'}}]},alice)).status,400);
 
  const stations=await (await fetch(origin+'/api/stations',{headers:{cookie:alice}})).json();assert.ok(stations.stations.length>2000);
+ const updatedCatalogue=JSON.parse(await readFile('data/mpo-cz.json','utf8'));updatedCatalogue.asOf='2026-11-30';updatedCatalogue.stations[0].name='Updated catalogue test station';
+ const catalogueDB=new DatabaseSync(join(data,'evrouter.db'));catalogueDB.prepare("INSERT INTO server_catalogues(id,payload) VALUES ('mpo',?)").run(JSON.stringify(updatedCatalogue));catalogueDB.close();
+ const freshCatalogue=await fetch(origin+'/api/stations',{headers:{cookie:alice}});assert.ok(freshCatalogue.headers.get('cache-control').includes('no-store'));const fresh=await freshCatalogue.json();assert.equal(fresh.asOf,'2026-11-30');assert.ok(fresh.stations.some(s=>s.name==='Updated catalogue test station'));
  const secret='ocm-only-a-test-key-never-sent-upstream';assert.equal((await post('/api/charging-source',{key:secret},alice)).status,200);
  assert.equal((await (await fetch(origin+'/api/charging-source',{headers:{cookie:alice}})).json()).configured,true);
  assert.equal((await (await fetch(origin+'/api/charging-source',{headers:{cookie:bob}})).json()).configured,false);
  assert.ok(!(await readFile(join(data,'evrouter.db'))).includes(Buffer.from(secret)));
  await stop();await start();
+ assert.equal((await fetch(origin+'/api/admin',{headers:{cookie:alice}})).status,200);
+ assert.equal((await (await fetch(origin+'/api/stations',{headers:{cookie:alice}})).json()).asOf,'2026-11-30');
  assert.ok((await (await fetch(origin+'/api/records',{headers:{cookie:alice}})).json()).some(r=>r.id===id));
  assert.equal((await (await fetch(origin+'/api/charging-source',{headers:{cookie:alice}})).json()).configured,true);
  const logout=await post('/api/auth',{action:'logout'},alice);assert.equal(logout.status,200);assert.equal((await fetch(origin+'/api/records',{headers:{cookie:alice}})).status,401);

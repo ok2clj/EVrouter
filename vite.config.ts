@@ -18,6 +18,7 @@ export default defineConfig(async ({ command }) => {
   if(process.env.EVROUTER_RUNTIME==='standalone')return {
     resolve:{alias:[
       {find:'cloudflare:workers',replacement:resolve('server/env.mjs')},
+      {find:/.*mpo-data\.mjs$/,replacement:resolve('server/mpo-data.mjs')},
       {find:/.*runtime-identity\.mjs$/,replacement:resolve('server/identity.mjs')}
     ]},
     plugins:[vinext(),{name:'evrouter-standalone-manifest',closeBundle(){mkdirSync('dist/server',{recursive:true});writeFileSync('dist/server/evrouter-runtime.json',JSON.stringify({runtime:'standalone'}));}}],

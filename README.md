@@ -38,7 +38,7 @@ Soukromý kód z posledního příkazu slouží k vytvoření prvního účtu na
 
 Model není kalibrovaný pro konkrétní vůz. Zimní přirážka je zatím procentní, bez samostatného modelu tepelného čerpadla/odmrazování. Odbočky k nabíječkám jsou odhadem, nikoli ověřenou silniční dostupností. Spotřeba používá odhadované rychlosti po úsecích; při chybějících datech je označen fallback na průměr. Volba vynechání mýtného vyžaduje ORS_API_KEY nebo vlastní OSRM s odpovídajícím profilem (viz návod Synology). Nejsou živé ceny, obsazenost, doprava ani přesné nabíjecí křivky. Počasí nezahrnuje čas nabíjecích přestávek. Při výpadku předpovědi se používá 15 °C, bezvětří a sucho s upozorněním.
 
-Vlastní hosting stále používá externí služby OSRM, Photon/Nominatim, Open-Meteo, OCM a mapové dlaždice. Před větším či komerčním provozem ověřte jejich licence, kvóty a tarify. Účty jsou ve výchozím stavu na pozvánku; e-mailové ověřování, samoobslužný reset hesla a administrační web nejsou implementované.
+Vlastní hosting stále používá externí služby OSRM, Photon/Nominatim, Open-Meteo, OCM a mapové dlaždice. Před větším či komerčním provozem ověřte jejich licence, kvóty a tarify. Účty jsou ve výchozím stavu na pozvánku; webová administrace nyní podporuje jednorázové pozvánky a ruční aktualizaci MPO. Roli správce svému existujícímu účtu udělíte jednou příkazem `node server/admin.mjs grant-admin EMAIL` v kontejneru. E-mailové ověřování a samoobslužný reset hesla nejsou implementované.
 
 ## Dokumentace
 
