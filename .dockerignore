@@ -25,3 +25,6 @@ work
 *.tsbuildinfo
 evrouter-data*.json
 .DS_Store
+
+# Standalone Docker must not depend on Sites hosting metadata.
+.openai

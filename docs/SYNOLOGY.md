@@ -23,7 +23,6 @@ Výsledek má vypadat takto:
   next.config.ts
   tsconfig.json
   postcss.config.mjs
-  .openai/hosting.json  # součást build konfigurace; neobsahuje přístupové údaje
   app/
   components/
   hooks/
@@ -39,7 +38,7 @@ Výsledek má vypadat takto:
   ...                  # ponechte i ostatní konfigurační soubory z archivu
 ```
 
-Nejjednodušší je nahrát kompletní rozbalený zdroj. Zachovejte i skryté soubory/adresáře s tečkou. Nenahrávejte vlastní node_modules, dist, .sites-runtime, .wrangler, .dev.vars ani databáze z vývojového počítače. Potřebné závislosti a build vzniknou uvnitř Docker buildu pro procesor NAS. EVrouter má vlastní adresář a projekt; neslučujte jej s KyberGuardem.
+Nejjednodušší je nahrát kompletní rozbalený zdroj. Zachovejte i skryté konfigurační soubory, hlavně .dockerignore. Složka .openai je jen pro Sites a standalone/Docker ji nevyžaduje. Nenahrávejte vlastní node_modules, dist, .sites-runtime, .wrangler, .dev.vars ani databáze z vývojového počítače. Potřebné závislosti a build vzniknou uvnitř Docker buildu pro procesor NAS. EVrouter má vlastní adresář a projekt; neslučujte jej s KyberGuardem.
 
 ## 2. Konfigurace `.env`
 
@@ -140,3 +139,8 @@ Aktualizujte zdrojové soubory, zachovejte vlastní `.env` a datový svazek a sp
 Lokálně byl spuštěný skutečný produkční Node server, ověřeny účty a izolace přes HTTP, import, persistence po restartu, HTTPS proxy i plánování v prohlížeči. Docker/Compose kontroluje workflow `.github/workflows/ci.yml`, pokud jej GitHub povoluje; skutečný stav běhu je na kartě Actions. Fyzický Synology NAS v tomto prostředí není připojený. Úspěšný obecný Docker test nezaručuje dostupnost Container Manageru nebo dostatek prostředků u konkrétního NAS.
 
 Oficiální odkazy: [Container Manager — Project](https://kb.synology.com/en-global/DSM/help/ContainerManager/docker_project?version=7), [DSM — Reverse Proxy](https://kb.synology.com/en-in/DSM/help/DSM/AdminCenter/system_login_portal_advanced).
+
+
+### Chyba „vite.config.ts:5:27 — Module not found“
+
+První serverová revize omylem staticky načítala `.openai/hosting.json` i při standalone buildu. Pokud při ručním kopírování nebyla nahrána skrytá složka `.openai`, build selhal před spuštěním serverové větve. Opravená konfigurace čte tento soubor pouze v Sites režimu; Docker ho záměrně vylučuje. Použijte aktuální `vite.config.ts` z GitHubu, případně celý aktuální ZIP, a projekt znovu sestavte. Vlastní `.env` a datový svazek zachovejte. Pro spolehlivý přenos skrytých souborů lze nahrát ZIP přímo na NAS a rozbalit ho tam.
