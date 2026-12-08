@@ -20,7 +20,7 @@ Při dosažení limitu může být oblast neúplná. Výsledky se cachují na ho
 ## Silnice a vyhledávání
 
 - OSRM veřejný router `router.project-osrm.org`: geometrie, vzdálenost, čas a alternativy. [Dokumentace](https://project-osrm.org/docs/). Bez živé dopravy a bez garance alternativ nebo SLA.
-- Photon `photon.komoot.io`: hledání adres/míst, nejvýše pět návrhů. [Projekt](https://github.com/komoot/photon).
+- Photon `photon.komoot.io`: primární explicitně potvrzované hledání adres/míst, nejvýše pět návrhů. Při výpadku nebo prázdném výsledku se použije nezávislý veřejný Nominatim. [Projekt](https://github.com/komoot/photon).
 - Silniční podklady pocházejí z OpenStreetMap; zachovat [atribuci OSM](https://www.openstreetmap.org/copyright).
 
 Veřejné demonstrační servery nemají být bez posouzení kapacity a podmínek považované za vlastní neomezený produkční backend. Samostatný NAS poskytování těchto služeb nenahradí.
@@ -42,3 +42,8 @@ Integrace používá neoficiálně zdokumentovaný EU Gigya/Kamereon protokol. N
 ## Licence vlastního kódu
 
 Pro vlastní kód zatím není zvolena samostatná open-source licence. Její výběr je na vlastníkovi projektu. Licence třetích stran zůstávají platné samostatně a přibalené licenční soubory je nutné zachovat.
+
+
+### Záložní vyhledávání Nominatim
+
+Veřejný https://nominatim.openstreetmap.org/search je použit jen pro dotazy potvrzené Hledat/Enter, nikoli autocomplete. Aplikace se identifikuje User-Agentem s odkazem na veřejný projekt, zachovává atribuci OpenStreetMap, používá DB cache 24 hodin a DB lease s odstupem 1,1 s pro celý backend. Automatické opakování a rotace zablokovaných endpointů nejsou implementované. Pro vyšší provoz je nutný vlastní geokodér nebo vhodný poskytovatel. Podmínky: https://operations.osmfoundation.org/policies/nominatim/ . Photon timeout není důkaz příčiny výpadku, ale v dané diagnostice neodpovídal z NAS ani vývojového prostředí; záložní dotaz Praha odpověděl HTTP 200.

@@ -25,6 +25,7 @@ Soukromý kód z posledního příkazu slouží k vytvoření prvního účtu na
 
 - Vlastní účty na serveru nebo identita ChatGPT na Sites; oddělené profily a uložené cesty podle uživatele. Export a import vstupních dat, limit 200 položek na účet.
 - Profily s využitelnou kapacitou, degradací, hmotností, zatížením, spotřebou, AC/DC výkony a konektory CCS/Type 2.
+- Hledání míst potvrzené tlačítkem Hledat nebo Enter, záložní geokodér Nominatim při výpadku Photon, sdílená cache a limity.
 - Silniční plán s až šesti průjezdními body a třemi skutečně vypočítanými variantami. Výběr kartou nebo mapou; každá varianta má vlastní spotřebu a nabíjení. Záložní varianty přes pomocný bod jsou označené „Alternativní koridor“.
 - Volba AC / DC / obojí, respektování výkonu auta, rezerva a jednotný cílový SoC. Porovnání časů nabíjení a odboček; až pět vlastních ověřených stanic.
 - Nabíječky v mapě, seskupování, popisky, kompatibilita, hledání provozovatelů a režimy všichni / upřednostnit / pouze vybraní. Preference se pamatují v prohlížeči a ukládají s cestou.
@@ -37,7 +38,7 @@ Soukromý kód z posledního příkazu slouží k vytvoření prvního účtu na
 
 Model není kalibrovaný pro konkrétní vůz. Zimní přirážka je zatím procentní, bez samostatného modelu tepelného čerpadla/odmrazování. Odbočky k nabíječkám jsou odhadem, nikoli ověřenou silniční dostupností. Nejsou živé ceny, obsazenost, doprava ani přesné nabíjecí křivky. Počasí nezahrnuje čas nabíjecích přestávek. Při výpadku předpovědi se používá 15 °C, bezvětří a sucho s upozorněním.
 
-Vlastní hosting stále používá externí služby OSRM, Photon, Open-Meteo, OCM a mapové dlaždice. Před větším či komerčním provozem ověřte jejich licence, kvóty a tarify. Účty jsou ve výchozím stavu na pozvánku; e-mailové ověřování, samoobslužný reset hesla a administrační web nejsou implementované.
+Vlastní hosting stále používá externí služby OSRM, Photon/Nominatim, Open-Meteo, OCM a mapové dlaždice. Před větším či komerčním provozem ověřte jejich licence, kvóty a tarify. Účty jsou ve výchozím stavu na pozvánku; e-mailové ověřování, samoobslužný reset hesla a administrační web nejsou implementované.
 
 ## Dokumentace
 

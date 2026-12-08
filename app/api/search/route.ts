@@ -1,2 +1,11 @@
-import {getChatGPTUser} from '../../chatgpt-auth';import {jsonFetch} from '../../../lib/upstream';
-export async function GET(req:Request){if(!await getChatGPTUser())return Response.json({error:'Pro vyhledávání míst se přihlaste.'},{status:401,headers:{'Cache-Control':'private, no-store'}});const q=new URL(req.url).searchParams.get('q')??'';if(q.length<3||q.length>150)return Response.json([]);try{const data=await jsonFetch('https://photon.komoot.io/api/?limit=5&lang=default&q='+encodeURIComponent(q));return Response.json(data.features.filter((f:any)=>f.geometry.coordinates[0]>=-25&&f.geometry.coordinates[0]<=45&&f.geometry.coordinates[1]>=34&&f.geometry.coordinates[1]<=72).map((f:any)=>({name:[f.properties.name,f.properties.city,f.properties.country].filter((v,i,a)=>v&&a.indexOf(v)===i).join(', '),lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1]})));}catch{return Response.json({error:'Vyhledávání míst je dočasně nedostupné.'},{status:502});}}
+import {env} from 'cloudflare:workers';
+import {getChatGPTUser} from '../../chatgpt-auth';
+import {searchPlaces,GeocodingError} from '../../../lib/geocoding.mjs';
+const headers={'Cache-Control':'private, no-store'};
+export async function GET(req:Request){
+ if(!await getChatGPTUser())return Response.json({error:'Pro vyhledávání míst se přihlaste.'},{status:401,headers});
+ const params=new URL(req.url).searchParams;if(params.get('mode')!=='manual')return Response.json({error:'Obnovte stránku a potvrďte vyhledávání tlačítkem Hledat.'},{status:400,headers});
+ const query=params.get('q')??'';
+ try{return Response.json(await searchPlaces(query,env.DB!),{headers});}
+ catch(e){console.warn('[EVrouter search]',e instanceof GeocodingError?'upstream unavailable':'database or internal failure');return Response.json({error:e instanceof GeocodingError?e.message:'Vyhledávání nelze spustit. Ověřte migrace databáze a protokol kontejneru.'},{status:e instanceof GeocodingError?e.status:503,headers:{...headers,'Retry-After':String(e instanceof GeocodingError?e.retryAfter:2)}});}
+}

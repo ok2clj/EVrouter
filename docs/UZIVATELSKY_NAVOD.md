@@ -4,7 +4,7 @@
 
 1. Na Sites se přihlaste účtem ChatGPT. Na vlastním serveru použijte vlastní e-mail a heslo; účet vytvoříte na /login s pozvánkovým kódem od správce. Přihlášení těchto dvou hostingů je oddělené.
 2. V **Moje vozidla** vytvořte profil se skutečnými parametry auta a uložte jej k účtu. Výchozí profil je pouze vzor.
-3. V plánovači vyberte výchozí a cílové místo z nabídky hledání. Volitelně přidejte průjezdní body; jejich pořadí se zachová.
+3. V plánovači napište výchozí/cílové místo, potvrďte **Hledat** nebo Enter a vyberte místo z výsledků. Hledání se nespouští automaticky při psaní. Volitelně přidejte průjezdní body; jejich pořadí se zachová.
 4. Zvolte odjezd nyní nebo během dalších sedmi dní, počáteční nabití, rezervu a cílové nabití zastávek.
 5. Nastavte AC, DC nebo obojí a případně provozovatele pod mapou.
 6. Stiskněte **Naplánovat cestu**. Výpočet zahrnuje načtení silnic a následné doplnění výšky a počasí v prohlížeči.

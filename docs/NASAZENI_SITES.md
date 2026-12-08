@@ -12,7 +12,7 @@ Přihlášení zajišťuje platforma Sites. App používá ověřenou identitu p
 
 1. Získat oprávněný přístup k existujícímu Sites projektu; zachovat jeho publikum.
 2. Synchronizovat zdrojový checkout, provést změny a odpovídající testy.
-3. Zkontrolovat `.openai/hosting.json`, binding DB a potřebné SQL migrace. D1 vyžaduje tabulky z migrací 0000, 0001 a 0002.
+3. Zkontrolovat `.openai/hosting.json`, binding DB a potřebné SQL migrace. D1 vyžaduje tabulky z migrací 0000, 0001, 0002 a 0003.
 4. Nastavit serverový secret `RENAULT_TOKEN_KEY` mimo zdrojový kód. Při aktualizaci zachovat stávající klíč, jinak je nutná migrace ciphertextu nebo nové propojení.
 5. Sestavit a zabalit aplikaci podporovaným workflow Sites. Worker výstup je `dist/server/index.js` a klientské soubory jsou v `dist/client/`. Identita a bindingy musí být součástí nastavení hostingu; samotný dist není celý provozní systém.
 6. Uložit verzi a nasadit se stejným publikem. Ověřit úspěšný stav nasazení a databázové tabulky.

@@ -24,6 +24,8 @@ try{
  const invitation=(await readFile(join(data,'registration.code'),'utf8')).trim();
  const cookieFor=async email=>{const r=await post('/api/auth',{action:'register',email,name:'HTTP test',password:'only-a-test-password-2026',registrationCode:' \n'+invitation+'\r\n '});assert.equal(r.status,200,await r.text());return r.headers.get('set-cookie').split(';')[0];};
  const alice=await cookieFor('alice@example.test'),bob=await cookieFor('bob@example.test');
+ assert.equal((await fetch(origin+'/api/search?q=Praha',{headers:{cookie:alice}})).status,400);assert.deepEqual(await (await fetch(origin+'/api/search?mode=manual&q=ab',{headers:{cookie:alice}})).json(),[]);
+
  const nextInvitation=execFileSync(process.execPath,['server/admin.mjs','rotate-invitation'],{env:{...process.env,APP_URL:origin,DATA_DIR:data},stdio:['ignore','pipe','pipe']}).toString().trim();assert.notEqual(nextInvitation,invitation);
  const createWith=registrationCode=>post('/api/auth',{action:'register',email:'rotation@example.test',name:'Rotation',password:'only-a-test-password-2026',registrationCode});
  assert.equal((await createWith(invitation)).status,403);

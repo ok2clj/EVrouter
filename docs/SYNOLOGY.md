@@ -163,3 +163,8 @@ První serverová revize omylem staticky načítala `.openai/hosting.json` i př
 ### Vyhledávání před přihlášením
 
 Vyhledávání míst vyžaduje přihlášení. Pole Odkud/Kam před přihlášením zůstávají neaktivní s jasnou výzvou. První verze chybně zpracovávala prázdnou odpověď 401 přes response.json(), což zobrazovalo „Unexpected end of JSON input“. Oprava vrací srozumitelnou autentizační chybu a zpracovává i prázdné/HTML chybové odpovědi. Po aktualizaci zdrojů je potřeba kontejner znovu sestavit, pouhý restart starého image nestačí.
+
+
+### Vyhledávání míst: timeout Photon
+
+Aktuální verze má nezávislý záložní zdroj Nominatim a výslovné potvrzení tlačítkem Hledat/Enter. Photon nemusí být dostupný i při jinak funkčním internetu. Po aktualizaci a novém sestavení se automaticky provede SQL migrace 0003_outgoing_boom_boom.sql pro geocoding_cache a geocoding_limits. Zachovejte vlastní .env a datový svazek. Starou kartu prohlížeče obnovte, aby se načetl nový způsob hledání. Pokud neodpovídají oba zdroje, ověřte DNS, odchozí HTTPS a protokol kontejneru; chyby obsahují jen poskytovatele a stav/timeout, nikoli celou hledanou adresu.

@@ -56,7 +56,7 @@ flowchart LR
 | `charging_credentials` | Šifrovaný OCM klíč na vlastníka |
 | `charging_cache` | OCM odpověď podle vlastníka a obdélníku; expirace 1 hodina |
 
-Migrace 0000 vytváří records, 0001 Renault a 0002 OCM. SQL je součástí repozitáře; skutečná databáze nikoli. Standalone eviduje použité migrace a kontrolní součty v server_migrations a přidává server_users, server_sessions a server_limits. Cache jsou provozní data, nikoli autoritativní seznam stanic. Automatická deduplikace se provádí jen uvnitř stejného zdroje a původního provozovatele podle zaokrouhlené polohy. MPO a OCM proto mohou obsahovat duplicitní fyzická místa.
+Migrace 0000 vytváří records, 0001 Renault, 0002 OCM a 0003 cache/limity geokódování. SQL je součástí repozitáře; skutečná databáze nikoli. Standalone eviduje použité migrace a kontrolní součty v server_migrations a přidává server_users, server_sessions a server_limits. Cache jsou provozní data, nikoli autoritativní seznam stanic. Automatická deduplikace se provádí jen uvnitř stejného zdroje a původního provozovatele podle zaokrouhlené polohy. MPO a OCM proto mohou obsahovat duplicitní fyzická místa.
 
 ## Stav v prohlížeči
 
@@ -74,3 +74,5 @@ Trvalý stav inicializuje server/state.mjs: evrouter.db, encryption.key a regist
 server/auth.mjs implementuje pozvánkovou registraci, scrypt hesla, náhodné tokeny relací s uloženým SHA-256, expiraci sedm dní, HttpOnly/SameSite=Lax/Secure cookies pro HTTPS, limitování a odvolání relací. APP_URL dovoluje HTTP jen pro loopback testování. Samostatná identita ignoruje všechny Sites hlavičky. Nové stránky /login, /logout a /account sdílejí klientský formulář; serverové /api/auth na Sites vrací 404. Import /api/records/import funguje v obou režimech a vždy ukládá pod aktuální identitu.
 
 Docker má neprivilegovaného uživatele node, read-only root, zapisovatelný /data, dočasný /tmp a healthcheck /api/health. Runtime image obsahuje sestavený server, serverové pomocné skripty, SQL a závislosti; nepřenáší lokální databáze ani tajné hodnoty ze zdroje.
+
+Vyhledávání míst nyní používá lib/geocoding.mjs: Photon + nezávislý Nominatim pro explicitní uživatelský dotaz. Geocoding_cache uchovává veřejné výsledky pod hashem dotazu na 24 hodin (max. 500 položek), geocoding_limits zajišťuje společnou regulaci a cooldowny. UI nemá automatické geokódování při psaní.

@@ -38,7 +38,7 @@ Před změnou produkčního schématu pořiďte podporovanou zálohu/export data
 |---|---|
 | 401 / chybí vlastní data | Přihlášení Sites a správná identita; nikoli ruční podvržení hlaviček |
 | 403 při uložení | Veřejná URL, Origin, protokol a host za proxy |
-| DB binding unavailable / chybějící tabulka | Hosting manifest a binding DB, provedení migrací 0000–0002 |
+| DB binding unavailable / chybějící tabulka | Hosting manifest a binding DB, provedení migrací 0000–0003 |
 | Nelze propojit Renault / uložit OCM | Přítomnost správného klíče a správná databáze; nepřepisovat klíč bez migrace |
 | OCM odmítl klíč | Vlastní klíč, formát a oprávnění u poskytovatele; UI jej nevaliduje pouhým uložením |
 | Chybí stanice mimo ČR | OCM připojení nebo vlastní body; MPO je jen český snímek |
@@ -67,3 +67,5 @@ Pro větší veřejný provoz je i nadále vhodné přidat síťové limity u pr
 
 
 Pozvánku lze samostatně atomicky vyměnit příkazem `node server/admin.mjs rotate-invitation`. Server ji při každé registraci čte ze souboru, takže revokace platí i bez restartu. Výměna nezasahuje do šifrovacího klíče, databáze nebo existujících relací. Okrajové whitespace se normalizuje na klientu i serveru, případné změny velikosti písmen nebo vnitřních znaků se nepřijímají. Pevná env hodnota REGISTRATION_CODE výměnu blokuje, dokud není tato konfigurace odstraněna.
+
+Geokódování ukládá veřejné výsledky dotazů pod jejich SHA-256 na 24 hodin, nejvýše 500 položek. Hash dotazu není zárukou anonymizace adres; přístup k DB a zálohám zůstává omezený. Cache neobsahuje identitu uživatele a uživatelské API neumožňuje její hromadné čtení. Limity a cooldowny jsou sdílené přes D1/SQLite.

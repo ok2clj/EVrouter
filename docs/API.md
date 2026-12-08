@@ -6,7 +6,7 @@ API je interní rozhraní webu na stejné doméně, nikoli publikované API se s
 
 | Metoda a cesta | Vstup | Výsledek |
 |---|---|---|
-| `GET /api/search?q=...` | Text 3–150 znaků | Až 5 míst `{name, lat, lon}` z Photon v podporované oblasti |
+| `GET /api/search?mode=manual&q=...` | Text 3–150 znaků | Až 5 míst `{name, lat, lon}` z Photon či záložního Nominatim v podporované oblasti |
 | `POST /api/plan` | Plán níže; nejvýše 15 000 znaků | Varianty se stanicemi, geometrií a rozpracovaným energetickým profilem |
 | `GET /api/stations` | Přihlášení | Sloučená česká místa MPO a `asOf`; private cache 1 h |
 | `GET /api/records` | Přihlášení | Nejvýše 200 vlastních profilů/cest, bez owner v odpovědi |
@@ -83,3 +83,6 @@ Hesla ani tokeny se nevracejí v JSON. Chybný e-mail i heslo mají stejnou logi
 `POST /api/records/import` přijímá export `{version:1,records:[{kind:"profile"|"trip",payload:...}]}` do 1 MB a 200 položek. Všechna vstupní data nejprve projdou schématem. ID/vlastník z exportu se nepřebírají, nové záznamy patří přihlášenému uživateli. Odpověď `{imported,duplicates,limited}` uvádí skutečně vložené položky, shodné normalizované vstupy a položky nad limitem 200. Import nedestruktivně doplňuje data; nemaže staré. Může importovat jen část při nedostatku místa. Renault a OCM propojení se neimportují.
 
 `GET /api/health` ověřuje DB dotaz SELECT 1; vrací `{ok:true}` nebo status 503. Neověřuje dostupnost všech externích datových služeb a neobsahuje konfiguraci nebo identity uživatelů.
+
+
+Geokodér se volá pouze explicitním potvrzením hledání. Parametr mode=manual je povinný i pro externí klienty; nesmí sloužit k implementaci automatického doplňování přes veřejný Nominatim. Neoznačené požadavky starých klientů vrátí 400 s výzvou k obnovení stránky. Photon má timeout 4 s a dočasný cooldown po výpadku, Nominatim timeout 10 s. Výsledky včetně prázdných se cachují v DB 24 hodin, nejvýše 500 položek. Hash klíče vychází z normalizovaného dotazu, syrový dotaz není v ID. Geocoding_limits zajišťuje společnou prodlevu alespoň 1,1 s mezi zahájením dotazů Nominatim napříč uživateli a workery. 403/429 Nominatim ukládá cooldown, respektuje Retry-After (nejméně 60 sekund) a automaticky se neopakuje. 429 aplikace vrací také Retry-After.

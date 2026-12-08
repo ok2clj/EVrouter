@@ -31,6 +31,7 @@ Po prvním sestavení aplikujte na prázdnou lokální databázi migrace v pořa
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_wooden_khan.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_yellow_daimon_hellstrom.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0002_cynical_dragon_lord.sql
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0003_outgoing_boom_boom.sql
 npm run dev
 ```
 
@@ -46,7 +47,7 @@ node node_modules/typescript/bin/tsc --noEmit
 npm run build
 ```
 
-K 8. 12. 2026 prošlo v autorském prostředí 58 automatických testů, kontrola TypeScriptu i produkční sestavení. Testy pokrývají:
+K 8. 12. 2026 prošlo v autorském prostředí 65 automatických testů, kontrola TypeScriptu i produkční sestavení. Testy pokrývají:
 
 - rezervu, degradaci, počasí, výšku, odbočky a vícestopé plány;
 - AC/DC kompatibilitu, omezení výkonu auta a výběr času nabíjení;
@@ -84,3 +85,5 @@ Docker kontrola `test/container-smoke.sh` předpokládá sestavený image `evrou
 Lokálně se Docker test neprovádí, pokud Docker CLI/daemon není k dispozici. Výsledek CI a konkrétního NAS je nutné odlišovat od úspěchu Node testů. Udržovat oddělené buildy: příkazy build a build:server sdílejí dist a přepisují si jeho obsah. Před start:server musí být poslední standalone build; manifest kontroluje režim. Po úpravě serverových zdrojů build zopakovat.
 
 Regrese pozvánek pokrývá okrajové mezery/nové řádky, zachování velikosti písmen, soukromou atomickou výměnu oddělenou od šifrovacího klíče a skutečnou registraci přes HTTP novým kódem po jeho výměně bez restartu.
+
+Testy geokódování pokrývají normalizaci, správné parametry Photon, cache, přechod na záložní zdroj, prázdné výsledky, sdílený limit i mezi dvěma SQLite spojeními, Retry-After a výpadek obou poskytovatelů. HTTP test odmítá staré automatické požadavky bez mode=manual.
