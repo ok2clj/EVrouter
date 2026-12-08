@@ -1,5 +1,6 @@
 import {randomBytes,randomUUID,createHash,timingSafeEqual,scrypt} from 'node:crypto';
 import {promisify} from 'node:util';
+import {normalizeInvitation} from './invitation.mjs';
 const derive=promisify(scrypt),options={N:65536,r:8,p:2,maxmem:96*1024*1024};
 const digest=value=>createHash('sha256').update(value).digest('hex');
 let hashing=0;
@@ -30,7 +31,7 @@ export async function handleAuth(state,request){
   limit(state,'auth:'+digest(email),10,15*60000);
   let user=state.sqlite.prepare('SELECT * FROM server_users WHERE email=?').get(email);
   if(input.action==='register'){
-   const code=typeof input.registrationCode==='string'?input.registrationCode:'';if(!timingSafeEqual(Buffer.from(digest(code)),Buffer.from(digest(state.registrationCode))))return response({error:'Neplatný pozvánkový kód.'},403);
+   const code=normalizeInvitation(input.registrationCode);if(!timingSafeEqual(Buffer.from(digest(code)),Buffer.from(digest(state.registrationCode))))return response({error:'Neplatný pozvánkový kód.'},403);
    const name=typeof input.name==='string'?input.name.trim():'';if(name.length<1||name.length>80||input.password.length<12)return response({error:'Zadejte jméno do 80 znaků a heslo alespoň 12 znaků.'},400);
    if(user)return response({error:'Účet nelze vytvořit. Zkuste přihlášení nebo kontaktujte správce.'},409);
    const password_hash=await hashPassword(input.password);user={id:randomUUID(),email,name};try{state.sqlite.prepare('INSERT INTO server_users (id,email,name,password_hash,created) VALUES (?,?,?,?,?)').run(user.id,email,name,password_hash,Date.now());}catch(e){if(e.code?.startsWith('ERR_SQLITE'))return response({error:'Účet nelze vytvořit.'},409);throw e;}

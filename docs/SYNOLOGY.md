@@ -109,6 +109,17 @@ Zobrazí se privátní pozvánkový kód. Neposílejte jej do chatu, issue nebo 
 
 Dalším uživatelům můžete kód soukromě předat. Pozvánka není jednorázová a platí do její řízené změny; kdo ji zná, může vytvořit účet. Nenechávejte ji veřejnou. Samoobslužná obnova e-mailem ani e-mailové ověřování nejsou implementované. Jde o první serverovou verzi s registrací na pozvánku, nikoli hotový veřejný SaaS s administračním portálem.
 
+Pokud jste pozvánku sdíleli nebo potřebujete její výměnu, v aktualizované verzi spusťte:
+
+```sh
+cd /app
+node server/admin.mjs rotate-invitation
+```
+
+Příkaz vypíše novou pozvánku. Stará přestane platit okamžitě i pro již běžící server, není třeba ho restartovat. Existující účty, hesla, data ani šifrovací klíč se nemění. Pokud jste si mimo výchozí Compose nastavili REGISTRATION_CODE jako env proměnnou, nejprve je nutné tuto pevnou konfiguraci odstranit a kontejner znovu vytvořit; CLI výměnu při aktivní env hodnotě záměrně odmítne.
+
+Kód kopírujte pouze do pole **Pozvánkový kód** ve formuláři **Vytvořit účet**, nikoli do hesla ani formuláře běžného přihlášení. Rozlišují se malá a velká písmena. Okrajové mezery a nové řádky se automaticky odstraní. Tlačítko **Zobrazit kód** dovolí místně zkontrolovat vložený text; pozvánku neposílejte do chatu. Chybný kód a kód jiného kontejneru se nadále odmítají.
+
 Heslo si uživatel může změnit přes **Heslo** v hlavičce. Správce ho může obnovit v interaktivním terminálu:
 
 ```sh

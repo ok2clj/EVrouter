@@ -2,6 +2,7 @@ import {mkdirSync,readFileSync,writeFileSync,chmodSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {randomBytes} from 'node:crypto';
 import {openDatabase} from './database.mjs';
+import {readInvitation,normalizeInvitation} from './invitation.mjs';
 const symbol=Symbol.for('evrouter.standalone.state.v1');
 export function getServerState(){
  if(globalThis[symbol])return globalThis[symbol];
@@ -14,8 +15,8 @@ export function getServerState(){
   if(existing)return existing;const value=provided||randomBytes(32).toString('base64');writeFileSync(path,value+'\n',{mode:0o600,flag:'wx'});chmodSync(path,0o600);return value;
  }
  const key=persistentSecret('encryption.key',process.env.RENAULT_TOKEN_KEY);if(Buffer.from(key,'base64').length!==32)throw new Error('RENAULT_TOKEN_KEY must encode 32 random bytes.');
- const registrationCode=persistentSecret('registration.code',process.env.REGISTRATION_CODE);
+ persistentSecret('registration.code',normalizeInvitation(process.env.REGISTRATION_CODE));
  const database=openDatabase(join(directory,'evrouter.db'),resolve('drizzle'));chmodSync(join(directory,'evrouter.db'),0o600);
- globalThis[symbol]={...database,directory,key,registrationCode,origin:url.origin,secure:url.protocol==='https:',cookieName:url.protocol==='https:'?'__Host-evrouter_session':'evrouter_session_dev'};
+ globalThis[symbol]={...database,directory,key,get registrationCode(){return readInvitation(directory);},origin:url.origin,secure:url.protocol==='https:',cookieName:url.protocol==='https:'?'__Host-evrouter_session':'evrouter_session_dev'};
  return globalThis[symbol];
 }

@@ -64,3 +64,6 @@ Přihlášení/registrace mají trvalý DB limit 10 pokusů na normalizovaný e-
 Změna hesla i CLI reset mažou všechny relace účtu. Logout zneplatní konkrétní token. Expirace relací a autentizačních limitů se uklízí při autentizačních operacích. Administrace vyžaduje oprávněný terminál kontejneru/hostitele, nikoli veřejný endpoint. Konzistentní zálohu SQLite vytváří node server/admin.mjs backup pomocí SQLite backup API; klíče zálohovat odděleně. Záloha obsahuje i hashe lokálních hesel a relací, a je proto soukromá.
 
 Pro větší veřejný provoz je i nadále vhodné přidat síťové limity u proxy, monitoring a správu účtů. Implementované ochrany nenahrazují řízení aktualizací systému a přístupu k NAS. Dokumentace Node API: https://nodejs.org/docs/latest-v24.x/api/crypto.html a https://nodejs.org/docs/latest-v24.x/api/sqlite.html .
+
+
+Pozvánku lze samostatně atomicky vyměnit příkazem `node server/admin.mjs rotate-invitation`. Server ji při každé registraci čte ze souboru, takže revokace platí i bez restartu. Výměna nezasahuje do šifrovacího klíče, databáze nebo existujících relací. Okrajové whitespace se normalizuje na klientu i serveru, případné změny velikosti písmen nebo vnitřních znaků se nepřijímají. Pevná env hodnota REGISTRATION_CODE výměnu blokuje, dokud není tato konfigurace odstraněna.

@@ -46,7 +46,7 @@ node node_modules/typescript/bin/tsc --noEmit
 npm run build
 ```
 
-K 8. 12. 2026 prošlo v autorském prostředí 56 automatických testů, kontrola TypeScriptu i produkční sestavení. Testy pokrývají:
+K 8. 12. 2026 prošlo v autorském prostředí 58 automatických testů, kontrola TypeScriptu i produkční sestavení. Testy pokrývají:
 
 - rezervu, degradaci, počasí, výšku, odbočky a vícestopé plány;
 - AC/DC kompatibilitu, omezení výkonu auta a výběr času nabíjení;
@@ -82,3 +82,5 @@ Tento server používá skutečné vlastní účty, nikoli testovací přihláš
 Docker kontrola `test/container-smoke.sh` předpokládá sestavený image `evrouter:ci`. Vytvoří vlastní dočasný kontejner, otestuje registraci, chráněná data a přežití účtu po restartu s read-only rootem a omezenými oprávněními, pak vlastní testovací kontejner a jeho anonymní svazek odstraní. Nedotýká se produkčního Compose svazku. Workflow `.github/workflows/ci.yml` provádí Node kontroly i Docker build/smoke test na GitHub runneru.
 
 Lokálně se Docker test neprovádí, pokud Docker CLI/daemon není k dispozici. Výsledek CI a konkrétního NAS je nutné odlišovat od úspěchu Node testů. Udržovat oddělené buildy: příkazy build a build:server sdílejí dist a přepisují si jeho obsah. Před start:server musí být poslední standalone build; manifest kontroluje režim. Po úpravě serverových zdrojů build zopakovat.
+
+Regrese pozvánek pokrývá okrajové mezery/nové řádky, zachování velikosti písmen, soukromou atomickou výměnu oddělenou od šifrovacího klíče a skutečnou registraci přes HTTP novým kódem po jeho výměně bez restartu.

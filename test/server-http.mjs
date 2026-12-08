@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
@@ -21,8 +22,13 @@ try{
  const deniedSearch=await fetch(origin+'/api/search?q=Praha');assert.equal(deniedSearch.status,401);assert.equal((await deniedSearch.json()).error,'Pro vyhledávání míst se přihlaste.');
 
  const invitation=(await readFile(join(data,'registration.code'),'utf8')).trim();
- const cookieFor=async email=>{const r=await post('/api/auth',{action:'register',email,name:'HTTP test',password:'only-a-test-password-2026',registrationCode:invitation});assert.equal(r.status,200,await r.text());return r.headers.get('set-cookie').split(';')[0];};
+ const cookieFor=async email=>{const r=await post('/api/auth',{action:'register',email,name:'HTTP test',password:'only-a-test-password-2026',registrationCode:' \n'+invitation+'\r\n '});assert.equal(r.status,200,await r.text());return r.headers.get('set-cookie').split(';')[0];};
  const alice=await cookieFor('alice@example.test'),bob=await cookieFor('bob@example.test');
+ const nextInvitation=execFileSync(process.execPath,['server/admin.mjs','rotate-invitation'],{env:{...process.env,APP_URL:origin,DATA_DIR:data},stdio:['ignore','pipe','pipe']}).toString().trim();assert.notEqual(nextInvitation,invitation);
+ const createWith=registrationCode=>post('/api/auth',{action:'register',email:'rotation@example.test',name:'Rotation',password:'only-a-test-password-2026',registrationCode});
+ assert.equal((await createWith(invitation)).status,403);
+ assert.equal((await createWith(' \n'+nextInvitation+'\r\n ')).status,200);
+
  const saved=await post('/api/records',{kind:'profile',payload:{...defaultVehicle,name:'Alice vehicle'}},alice);assert.equal(saved.status,200,await saved.clone().text());const {id}=await saved.json();
  const own=await (await fetch(origin+'/api/records',{headers:{cookie:alice}})).json();assert.equal(own.length,1);assert.equal(own[0].payload.name,'Alice vehicle');
  assert.deepEqual(await (await fetch(origin+'/api/records',{headers:{cookie:bob}})).json(),[]);
