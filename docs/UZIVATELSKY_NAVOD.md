@@ -1,0 +1,64 @@
+# Uživatelský návod
+
+## První plán
+
+1. Přihlaste se do EVrouteru účtem ChatGPT. Toto přihlášení funguje na současném hostingu Sites.
+2. V **Moje vozidla** vytvořte profil se skutečnými parametry auta a uložte jej k účtu. Výchozí profil je pouze vzor.
+3. V plánovači vyberte výchozí a cílové místo z nabídky hledání. Volitelně přidejte průjezdní body; jejich pořadí se zachová.
+4. Zvolte odjezd nyní nebo během dalších sedmi dní, počáteční nabití, rezervu a cílové nabití zastávek.
+5. Nastavte AC, DC nebo obojí a případně provozovatele pod mapou.
+6. Stiskněte **Naplánovat cestu**. Výpočet zahrnuje načtení silnic a následné doplnění výšky a počasí v prohlížeči.
+7. Porovnejte varianty a prohlédněte nabíjecí zastávky. Ověřte přístup ke stanici a skutečný stav u provozovatele.
+
+## Profil auta
+
+- **Kapacita:** využitelná kapacita nové baterie, nikoli hrubá katalogová kapacita.
+- **Degradace:** procentní snížení této kapacity; model ji odečte právě jednou.
+- **Spotřeba:** referenční hodnota při 90 km/h a 15 °C.
+- **Hmotnost:** vůz; posádka a zavazadla se přičítají zvlášť.
+- **AC výkon:** omezení palubní nabíječky. Pro Renault ZOE ZE50 R110 2020 nastavte podle vlastního ověření AC 22 kW.
+- **DC výkon a konektory:** CCS povolte jen u auta, které jej skutečně má. U ZOE může jít o volitelnou výbavu. Palubní AC výkon a DC limit jsou nezávislé.
+
+My Renault nepřepisuje parametry profilu ani degradaci. Automatický katalog modelů a SoH z auta nejsou implementované.
+
+## Nabití a rezerva
+
+**Minimální rezerva** je nejnižší povolené nabití při dojezdu, příjezdu k nabíječce i po návratu z odbočky na hlavní trasu. Vyšší rezerva může přidat zastávky nebo znemožnit plán.
+
+**Cílové nabití na zastávce** je úroveň, na kterou se má auto nabít na každé automaticky vybrané zastávce. Nejde o nabití při příjezdu. Například příjezd 20 % a cíl 80 % znamenají dobití o 60 procentních bodů. Model pro všechny zastávky používá jediný nastavený cíl; optimální individuální cíle zatím nehledá.
+
+## Nabíječky a provozovatelé
+
+Před výpočtem se po přihlášení zobrazí česká místa MPO. Sousední stojany stejného provozovatele a zdroje se slučují; počet míst se proto liší od počtu vstupních řádků. Po výpočtu se zobrazují místa do 8 km vzdušně od vybrané trasy. OCM přidává další evropská data při připojeném klíči.
+
+- Kliknutí na skupinu mapu přiblíží; na velkém přiblížení otevře seznam souběžných míst.
+- Kliknutí na samostatnou značku zobrazí původní jméno provozovatele, konektory, výkony, přístup, zdroj a odkaz.
+- Zelená značí plánovanou zastávku, zlatá preferovaného provozovatele, modrá ostatní stanice.
+- Přepínač kompatibility mění jen zobrazení; plánovač vždy respektuje konektory auta a nastavení AC/DC.
+- **Všichni provozovatelé:** běžné porovnání času.
+- **Upřednostnit vybrané:** nepreferovaná zastávka dostane v porovnávacím skóre váhu 20 minut. Uvedený čas cesty tuto váhu neobsahuje. Ostatní stanice lze stále použít.
+- **Pouze vybraní:** jiné provozovatele nesmí použít mapa ani plán. Při prázdném výběru není povoleno žádné dobíjení; přímý dojezd bez něj zůstává možný.
+
+Nastavení se pamatuje v tomto prohlížeči odděleně podle účtu a ukládá se také s cestou na server. Provozovatel neznamená smlouvu s roamingovou kartou. Změna provozovatelů přepočítá již načtené varianty bez nového stahování silnic a počasí.
+
+## Open Charge Map
+
+V **Moje vozidla → Zdroje nabíjecích stanic** zadejte vlastní klíč získaný na https://openchargemap.org/profile (My apps / Register an application). Klíč neposílejte do chatu, issue nebo GitHubu. Ukládá se serverově šifrovaně. Uložení kontroluje formát; skutečná platnost se ověří až při výpočtu trasy. Bez klíče funguje český seznam MPO a vlastní ověřené body.
+
+## Alternativy, mapy a vzhled
+
+Varianty lze přepnout kartou nebo kliknutím na vedlejší trasu v mapě. Každá má vlastní energii, počasí, výšku a nabíjení. „Nejrychlejší silniční“ se vztahuje k jízdě; nejrychlejší celková cesta se zastávkami může být jiná. „Alternativní koridor“ je skutečná silniční trasa přes pomocný bod, nikoli uživatelská zastávka ani zaručená druhá nejrychlejší cesta.
+
+Mapový podklad vyberete v mapě. Tmavý režim celého webu přepnete měsícem/sluncem v hlavičce; obě volby se ukládají samostatně v prohlížeči.
+
+## My Renault
+
+V části My Renault povolte propojení, zadejte údaje přímo do formuláře a případně dokončete e-mailové ověření. Vyberte vlastní vůz, načtěte baterii a stiskněte **Použít pro plánování**. Tím se změní pouze počáteční SoC. Měření starší než 30 minut je označeno. Integrace je neoficiální a pouze čtecí. Aplikace neovládá topení ani nabíjení. Odpojení odstraní uložené propojení v EVrouteru.
+
+## Uložení a export
+
+Profily i cesty se ukládají k účtu na server; limit je 200 záznamů dohromady. Uložená cesta obsahuje vstupní parametry, vlastní body, provozovatele a index vybrané varianty, nikoli zmrazený výsledek nebo předpověď. Po načtení ji přepočítejte. Export JSON obsahuje vlastní uložené profily a cesty; automatický import JSON zatím není implementovaný. Export neobsahuje Renault token ani OCM klíč.
+
+## Když plán nevychází
+
+Ověřte kapacitu, konektory, nabití a zvolený filtr. Zkuste povolit více provozovatelů či AC/DC nebo přidat vlastní ověřený bod. Nenahrazujte chybějící stanici smyšleným údajem. Výpadek počasí je výslovně označen: model pak používá 15 °C, bezvětří a sucho. V mrazu je takový náhradní výsledek obzvlášť nepřesný.

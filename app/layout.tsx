@@ -1,0 +1,3 @@
+import type {Metadata} from 'next';import './globals.css';
+export const metadata:Metadata={title:'EVrouter · Cesta začíná s plánem',description:'Plánování cest elektromobilem v Česku a Evropě. Profily vozidel, počasí, převýšení a nabíjení.'};
+export default function Layout({children}:{children:React.ReactNode}){return <html lang="cs" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:"try{var t=localStorage.getItem('evrouter.theme.v1');document.documentElement.dataset.theme=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch(e){}"}}/><link rel="stylesheet" href="/leaflet.css"/><link rel="stylesheet" href="/maplibre-gl.css"/></head><body>{children}</body></html>;}

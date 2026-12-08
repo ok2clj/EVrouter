@@ -1,0 +1,67 @@
+# HTTP API
+
+API je interní rozhraní webu na stejné doméně, nikoli publikované API se servisními tokeny. Identitu ověřuje hosting Sites a předává ji aplikaci. Mutace vyžadují shodný `Origin`; pro externí curl integraci není implementovaný přihlašovací tok. Nepodvrhovat identity hlavičkami při samostatném nasazení.
+
+## Přehled
+
+| Metoda a cesta | Vstup | Výsledek |
+|---|---|---|
+| `GET /api/search?q=...` | Text 3–150 znaků | Až 5 míst `{name, lat, lon}` z Photon v podporované oblasti |
+| `POST /api/plan` | Plán níže; nejvýše 15 000 znaků | Varianty se stanicemi, geometrií a rozpracovaným energetickým profilem |
+| `GET /api/stations` | Přihlášení | Sloučená česká místa MPO a `asOf`; private cache 1 h |
+| `GET /api/records` | Přihlášení | Nejvýše 200 vlastních profilů/cest, bez owner v odpovědi |
+| `POST /api/records` | `{kind:"profile"|"trip", id?:UUID, payload:...}`; do 30 000 znaků | `{id}`; bez cizích změn, limit 200 |
+| `DELETE /api/records?id=...` | Vlastní ID | `{ok:true}` |
+| `GET /api/charging-source` | Přihlášení | `{configured:boolean}`; klíč se nevrací |
+| `POST /api/charging-source` | `{key:string}`; 8–256 tisknutelných ASCII znaků | Uloží šifrovaný klíč, vymaže vlastní OCM cache |
+| `DELETE /api/charging-source` | Přihlášení a Origin | Odstraní vlastní klíč a cache |
+| `GET /api/renault` | Přihlášení | Veřejný stav propojení, maskované údaje a případné měření |
+| `POST /api/renault` | Akce níže; do 6 000 znaků | Stav nebo ověřovací výzva |
+| `DELETE /api/renault` | Přihlášení a Origin | Odstraní propojení a výzvu v aplikaci |
+| `GET /api/data-status` | Bez parametrů a bez identity | Diagnostika serverového Open-Meteo pro pevný bod v Praze; paměťová cache 5 min |
+
+## Příklad vstupu plánu
+
+```json
+{
+  "vehicle": {
+    "id": "example", "name": "Vlastní vůz", "capacity": 52,
+    "consumption": 16, "mass": 1500, "load": 100,
+    "power": 50, "acPower": 22, "connectors": "type2", "degradation": 5
+  },
+  "points": [
+    {"name":"Praha", "lat":50.0755, "lon":14.4378},
+    {"name":"Vídeň", "lat":48.2082, "lon":16.3738}
+  ],
+  "manualStations": [],
+  "preferredRoute": 0,
+  "settings": {
+    "startSoc":90, "reserve":15, "maxCharge":90,
+    "departure":"2026-12-08T15:00:00.000Z",
+    "chargingMode":"both", "operatorMode":"prefer", "operators":["pre","cez"]
+  }
+}
+```
+
+Příklad obsahuje pouze vzorové parametry, nikoli ověřený katalogový profil. Odjezd před odesláním nahraďte aktuálním ISO časem. `connectors`: ccs/type2/both; `chargingMode`: dc/ac/both; `operatorMode`: any/prefer/only. Identifikátory provozovatelů dodává `operatorInfo()`; neznámí mají normalizované původní jméno, ne pouze značku.
+
+Vlastní stanice: `{point:{name,lat,lon}, power:number, connector:"ccs"|"type2"}`. Úplná validace je v `lib/validation.ts`. Souřadnice jsou omezené na lon −25 až 45 a lat 34 až 72.
+
+Odpověď obsahuje `alternatives[]`; kvůli kompatibilitě jsou pole první varianty i na kořeni. Varianta má `id`, `label`, `routingVia`, `geometry`, `distance` v km, `duration` v sekundách, `stations`, `sources`, `warnings` a příznak `environmentPending:true`. Před zobrazením je nutné dokončit `completeEnvironment()` v prohlížeči. Teprve ten dodá aktuální `charging`, počasí a výšku. Samotná serverová placeholder hodnota `charging.feasible:false` není výsledné tvrzení o dojezdu.
+
+Časy `charging.minutes`, `chargeMin` a `detourMin` jsou v minutách, energie v kWh, SoC v procentech. Spotřeba je kWh/100 km. Výška je v metrech. Struktura odpovědi je interní a nemá garanci verzované kompatibility.
+
+## Akce My Renault
+
+- `login`: email, password, country (výchozí CZ), consent:true.
+- `send-code`: challengeId, emailId z nabídky serveru.
+- `verify`: challengeId, číselný code délky 4–10, password z paměti formuláře.
+- `select`: vehicleId z propojeného účtu.
+- `battery`: bez dalších parametrů; používá vybrané auto.
+- `cancel`: zruší nedokončenou výzvu.
+
+Heslo není trvale uložené. Všechny akce jsou pouze vůči vlastní identitě; veřejná odpověď neobsahuje token, device cookies ani celý VIN. Podporované země jsou ve schématu API. Výzva expiruje za 10 minut, nejvýše 5 použití; odeslání kódu nejvýše 3×/10 min, login 5×/15 min, baterie 1×/min. Některé akce s výzvou také spotřebují pokus.
+
+## Chyby
+
+401 znamená nepřihlášení; 403 chybný Origin nebo nepovolený výběr; 400 neplatné vstupy; 409 limit úložiště, konflikt revize či neaktivní výzvu; 413 příliš velký vstup; 429 omezení požadavků; 502 nedostupný upstream; 503 nenakonfigurované propojení. Přesná chování se liší podle endpointu. UI vždy kontroluje HTTP status, nikoli jen přítomnost JSON. `/api/search` může při chybějící identitě vrátit prázdné tělo.
