@@ -6,7 +6,7 @@ Autoritativní implementace: `lib/energy.mjs`, `lib/environment.mjs`, `lib/route
 
 Využitelná kapacita = kapacita nové baterie × (1 − degradace / 100). Trasa je vzorkována až do 100 bodů a délky úseků přepočteny na vzdálenost silničního routeru.
 
-Referenční spotřeba se upravuje podle průměrné rychlosti celé varianty, směru a síly větru, teploty, deště a zatížení. Používá se zjednodušený aerodynamický faktor omezený na 0,65 až 1,7. Déšť zvyšuje základ o 6 %. Převýšení používá hmotnost auta s posádkou, gravitační energii, účinnost výjezdu 88 % a rekuperaci sestupu 65 %. Minimální odběr 0,02 kWh/km zabraňuje neomezené výrobě energie při klesání. Nejde o model okamžité rychlosti po silničních segmentech.
+Referenční spotřeba se upravuje podle odhadovaných rychlostí jednotlivých úseků, směru a síly větru, teploty, deště a zatížení. Používá se zjednodušený aerodynamický faktor omezený na 0,65 až 1,7. Déšť zvyšuje základ o 6 %. Převýšení používá hmotnost auta s posádkou, gravitační energii, účinnost výjezdu 88 % a rekuperaci sestupu 65 %. Minimální odběr 0,02 kWh/km zabraňuje neomezené výrobě energie při klesání. Používají se odhadované časy/vzdálenosti úseků z routeru, nikoli měřená rychlost. Nelineární aerodynamický faktor se vyhodnotí pro jednotlivé úseky a váží jejich délkou; rychlost dálnice se tedy předem neprůměruje s městem. Pokud jsou údaje neúplné nebo nesouhlasí s délkou trasy, použije se výslovně označený průměr celé varianty.
 
 ## Zima a topení
 
@@ -53,3 +53,8 @@ OSRM alternativy nejsou zaručené. Aplikace se pokusí vyloučit dálnice a př
 ## Další vývoj
 
 Silniční odbočky a směrová přístupnost; zimní HVAC a teplota baterie; křivky konkrétních modelů; počasí posunuté o přestávky; individuální optimální cílové SoC; kalibrace jízdními daty; živý stav/ceny; distribuované limity. Samostatná identita a SQLite adaptér pro Synology jsou již implementované a nejsou součástí tohoto seznamu dalšího vývoje. Žádná z těchto položek není vydávána za hotovou funkci.
+
+
+## Vynechání mýtného
+
+Nastavení avoidTolls se ukládá s cestou. Veřejný router.project-osrm.org při ověření odmítal exclude=toll stavem 400; proto se při této volbě používá openrouteservice s nastaveným serverovým ORS_API_KEY, případně vlastní OSRM_ROUTE_URL s podporou toll v profilu. ORS dostává options.avoid_features=[tollways] a všechny uživatelské body v pořadí; vrací jednu variantu. Klíč jde pouze v Authorization hlavičce, nikoli do klienta nebo URL. Bez podporovaného poskytovatele se výpočet zastaví s vysvětlením a nevrací placenou trasu jako bezplatnou. Mýtné se vyhýbá podle klasifikace poskytovatele, bez záruky aktuálních místních pravidel nebo rozlišení výjimek pro konkrétní auto. Nejde o výpočet ceny mýtného. Rychlosti ORS vycházejí z kroků instrukcí, OSRM z anotací distance/duration po úsecích.

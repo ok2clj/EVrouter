@@ -168,3 +168,8 @@ Vyhledávání míst vyžaduje přihlášení. Pole Odkud/Kam před přihlášen
 ### Vyhledávání míst: timeout Photon
 
 Aktuální verze má nezávislý záložní zdroj Nominatim a výslovné potvrzení tlačítkem Hledat/Enter. Photon nemusí být dostupný i při jinak funkčním internetu. Po aktualizaci a novém sestavení se automaticky provede SQL migrace 0003_outgoing_boom_boom.sql pro geocoding_cache a geocoding_limits. Zachovejte vlastní .env a datový svazek. Starou kartu prohlížeče obnovte, aby se načetl nový způsob hledání. Pokud neodpovídají oba zdroje, ověřte DNS, odchozí HTTPS a protokol kontejneru; chyby obsahují jen poskytovatele a stav/timeout, nikoli celou hledanou adresu.
+
+
+### Vynechat mýtné
+
+Pro volbu Vynechat mýtné přidejte do vlastního .env řádek `ORS_API_KEY=` s klíčem získaným u https://openrouteservice.org/ . Skutečný klíč neposílejte do chatu ani GitHubu. Compose jej předá pouze backendu. Potom službu znovu vytvořte (`docker compose up -d --build --force-recreate web`). Veřejný OSRM tento filtr nepodporuje; bez ORS klíče nebo vlastního OSRM profilu s podporou toll aplikace jasně oznámí, že požadavek nemůže splnit. Běžné plánování bez tohoto filtru klíč nepotřebuje. ORS má vlastní podmínky, kvóty a omezení počtu bodů/délky; případné odmítnutí se zobrazí jako chyba, nikoli tiché vypnutí filtru. Alternativní vlastní router lze nastavit přes OSRM_ROUTE_URL končící /route/v1/driving/.

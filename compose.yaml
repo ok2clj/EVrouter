@@ -7,6 +7,8 @@ services:
     stop_grace_period: 30s
     environment:
       APP_URL: ${APP_URL:?Set APP_URL in .env to your public HTTPS address}
+      ORS_API_KEY: ${ORS_API_KEY:-}
+      OSRM_ROUTE_URL: ${OSRM_ROUTE_URL:-https://router.project-osrm.org/route/v1/driving/}
       DATA_DIR: /data
       NODE_ENV: production
     ports:
