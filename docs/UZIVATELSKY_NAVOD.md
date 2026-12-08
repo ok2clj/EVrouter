@@ -62,3 +62,15 @@ Profily i cesty se ukládají k účtu na server; limit je 200 záznamů dohroma
 ## Když plán nevychází
 
 Ověřte kapacitu, konektory, nabití a zvolený filtr. Zkuste povolit více provozovatelů či AC/DC nebo přidat vlastní ověřený bod. Nenahrazujte chybějící stanici smyšleným údajem. Výpadek počasí je výslovně označen: model pak používá 15 °C, bezvětří a sucho. V mrazu je takový náhradní výsledek obzvlášť nepřesný.
+
+## Přesná poloha v mapě
+
+Pod mapou stiskněte **Moje poloha** a povolte prohlížeči přístup k poloze zařízení. Funkce vyžaduje HTTPS (při lokálním vývoji také localhost). Oranžový bod označí polohu; kruh ukazuje odhad přesnosti v metrech. Poloha na počítači může být výrazně méně přesná než GPS telefonu. Neprobíhá průběžné sledování.
+
+Pro ruční výběr zapněte **Vybrat bod v mapě**, přibližte mapu a klikněte nebo klepněte na požadované místo. Dalším kliknutím bod upřesníte. Pod mapou se zobrazí souřadnice. Zvolte **Použít jako start**, **Použít jako cíl** nebo **Přidat průjezdní bod** (vloží se před cíl, celkem nejvýše 8 bodů). Samotné zjištění polohy cestu nemění. Po vložení bodu trasu přepočítejte. Router připojí bod k dostupné silniční síti, která nemusí přesně odpovídat kliknutému místu.
+
+Výběr podporuje stejnou oblast jako plánovač: 34–72° s. š., 25° z. d. až 45° v. d. Souřadnice se neposílají vyhledávači adres; při výpočtu trasy jsou součástí bodů pro server a router, při uložení cesty se uloží k účtu.
+
+## Sbalení filtru provozovatelů
+
+Panel **Nabíječky a provozovatelé** pod mapou rozbalíte nebo sbalíte kliknutím na záhlaví (z klávesnice Enter nebo mezerník). Výchozí stav je sbalený. Záhlaví ukazuje aktivní režim, počet vybraných provozovatelů a stav mapové vrstvy. Sbalení nastavení nemění; filtr dál platí pro mapu i plánování.
