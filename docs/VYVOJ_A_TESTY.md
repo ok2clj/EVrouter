@@ -46,7 +46,7 @@ node node_modules/typescript/bin/tsc --noEmit
 npm run build
 ```
 
-K 8. 12. 2026 prošlo v autorském prostředí 52 automatických testů, kontrola TypeScriptu i produkční sestavení. Testy pokrývají:
+K 8. 12. 2026 prošlo v autorském prostředí 56 automatických testů, kontrola TypeScriptu i produkční sestavení. Testy pokrývají:
 
 - rezervu, degradaci, počasí, výšku, odbočky a vícestopé plány;
 - AC/DC kompatibilitu, omezení výkonu auta a výběr času nabíjení;

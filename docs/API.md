@@ -64,7 +64,7 @@ Heslo není trvale uložené. Všechny akce jsou pouze vůči vlastní identitě
 
 ## Chyby
 
-401 znamená nepřihlášení; 403 chybný Origin nebo nepovolený výběr; 400 neplatné vstupy; 409 limit úložiště, konflikt revize či neaktivní výzvu; 413 příliš velký vstup; 429 omezení požadavků; 502 nedostupný upstream; 503 nenakonfigurované propojení. Přesná chování se liší podle endpointu. UI vždy kontroluje HTTP status, nikoli jen přítomnost JSON. `/api/search` může při chybějící identitě vrátit prázdné tělo.
+401 znamená nepřihlášení; 403 chybný Origin nebo nepovolený výběr; 400 neplatné vstupy; 409 limit úložiště, konflikt revize či neaktivní výzvu; 413 příliš velký vstup; 429 omezení požadavků; 502 nedostupný upstream; 503 nenakonfigurované propojení. Přesná chování se liší podle endpointu. UI vždy kontroluje HTTP status, nikoli jen přítomnost JSON. `/api/search` vrací při chybějící identitě JSON s výzvou k přihlášení a status 401. Klient musí i nadále zpracovat prázdnou/HTML chybu od proxy bez předpokladu platného JSON.
 
 
 ## Samostatné účty a import

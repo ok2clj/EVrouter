@@ -90,9 +90,12 @@ Port kontejneru je v Compose vázaný jen na loopback NAS. Vzdálený prohlíže
 
 ## 5. První účet a další uživatelé
 
+„Správce serveru“ zde znamená uživatele s oprávněním ke správě NAS/Container Manageru. Ve webu EVrouteru zatím neexistuje samostatná administrátorská role ani účet admin s výchozím heslem. Pro získání pozvánky tedy nejprve použijte své běžné správcovské přihlášení do DSM, nikoli přihlašovací formulář EVrouteru.
+
 Pro vlastní účet není žádné výchozí heslo. V terminálu kontejneru Container Manageru spusťte:
 
 ```sh
+cd /app
 node server/admin.mjs invitation
 ```
 
@@ -144,3 +147,8 @@ Oficiální odkazy: [Container Manager — Project](https://kb.synology.com/en-g
 ### Chyba „vite.config.ts:5:27 — Module not found“
 
 První serverová revize omylem staticky načítala `.openai/hosting.json` i při standalone buildu. Pokud při ručním kopírování nebyla nahrána skrytá složka `.openai`, build selhal před spuštěním serverové větve. Opravená konfigurace čte tento soubor pouze v Sites režimu; Docker ho záměrně vylučuje. Použijte aktuální `vite.config.ts` z GitHubu, případně celý aktuální ZIP, a projekt znovu sestavte. Vlastní `.env` a datový svazek zachovejte. Pro spolehlivý přenos skrytých souborů lze nahrát ZIP přímo na NAS a rozbalit ho tam.
+
+
+### Vyhledávání před přihlášením
+
+Vyhledávání míst vyžaduje přihlášení. Pole Odkud/Kam před přihlášením zůstávají neaktivní s jasnou výzvou. První verze chybně zpracovávala prázdnou odpověď 401 přes response.json(), což zobrazovalo „Unexpected end of JSON input“. Oprava vrací srozumitelnou autentizační chybu a zpracovává i prázdné/HTML chybové odpovědi. Po aktualizaci zdrojů je potřeba kontejner znovu sestavit, pouhý restart starého image nestačí.

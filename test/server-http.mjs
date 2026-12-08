@@ -16,6 +16,10 @@ try{
  assert.equal((await fetch(origin+'/api/records',{headers:{'oai-authenticated-user-id':'fake','oai-authenticated-user-email':'fake@example.test'}})).status,401);
  const home=await (await fetch(origin)).text();assert.ok(home.includes('/login'));assert.ok(!home.includes('Přihlásit se účtem ChatGPT'));
  assert.equal((await fetch(origin+'/login')).status,200);
+ assert.ok(/<input(?=[^>]*id="location0")(?=[^>]*disabled)[^>]*>/.test(home),'Anonymous location input must be disabled');
+ assert.ok(home.includes('Pro vyhledávání míst se přihlaste.'));
+ const deniedSearch=await fetch(origin+'/api/search?q=Praha');assert.equal(deniedSearch.status,401);assert.equal((await deniedSearch.json()).error,'Pro vyhledávání míst se přihlaste.');
+
  const invitation=(await readFile(join(data,'registration.code'),'utf8')).trim();
  const cookieFor=async email=>{const r=await post('/api/auth',{action:'register',email,name:'HTTP test',password:'only-a-test-password-2026',registrationCode:invitation});assert.equal(r.status,200,await r.text());return r.headers.get('set-cookie').split(';')[0];};
  const alice=await cookieFor('alice@example.test'),bob=await cookieFor('bob@example.test');
