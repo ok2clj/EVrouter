@@ -173,3 +173,15 @@ Aktuální verze má nezávislý záložní zdroj Nominatim a výslovné potvrze
 ### Vynechat mýtné
 
 Pro volbu Vynechat mýtné přidejte do vlastního .env řádek `ORS_API_KEY=` s klíčem získaným u https://openrouteservice.org/ . Skutečný klíč neposílejte do chatu ani GitHubu. Compose jej předá pouze backendu. Potom službu znovu vytvořte (`docker compose up -d --build --force-recreate web`). Veřejný OSRM tento filtr nepodporuje; bez ORS klíče nebo vlastního OSRM profilu s podporou toll aplikace jasně oznámí, že požadavek nemůže splnit. Běžné plánování bez tohoto filtru klíč nepotřebuje. ORS má vlastní podmínky, kvóty a omezení počtu bodů/délky; případné odmítnutí se zobrazí jako chyba, nikoli tiché vypnutí filtru. Alternativní vlastní router lze nastavit přes OSRM_ROUTE_URL končící /route/v1/driving/.
+
+### Chyba openrouteservice HTTP 410
+
+Původní API na api.openrouteservice.org bylo 24. listopadu 2026 vypnuto. EVrouter používá nový endpoint `https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson`. Stávající ORS_API_KEY podle provozovatele platí i na nové adrese; proměnnou v .env není potřeba přejmenovávat. Viz [oznámení migrace](https://ask.openrouteservice.org/t/deprecating-api-openrouteservice-org-in-favour-of-api-heigit-org/7912/) a [vypnutí staré adresy](https://ask.openrouteservice.org/t/url-api-openrouteservice-org-removed/8189).
+
+Pokud aplikace stále vypisuje starou adresu, nahrajte aktuální soubory a z adresáře projektu spusťte:
+
+```sh
+sudo docker compose --env-file .env up -d --build --force-recreate web
+```
+
+Samotné sestavení nenahradí běžící kontejner. Příkaz zachová databázi v existujícím svazku data.
