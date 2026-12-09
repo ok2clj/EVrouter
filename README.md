@@ -29,14 +29,14 @@ Soukromý kód z posledního příkazu slouží k vytvoření prvního účtu na
 - Silniční plán s až šesti průjezdními body a třemi skutečně vypočítanými variantami. Výběr kartou nebo mapou; každá varianta má vlastní spotřebu a nabíjení. Záložní varianty přes pomocný bod jsou označené „Alternativní koridor“.
 - Volba AC / DC / obojí, respektování výkonu auta, rezerva a jednotný cílový SoC. Porovnání časů nabíjení a odboček; až pět vlastních ověřených stanic.
 - Nabíječky v mapě, seskupování, popisky, kompatibilita, hledání provozovatelů a režimy všichni / upřednostnit / pouze vybraní. Preference se pamatují v prohlížeči a ukládají s cestou.
-- České stanice MPO bez API klíče: statický snímek 31. 10. 2026, 3 796 použitelných záznamů před slučováním. Evropská data Open Charge Map s vlastním uživatelským klíčem.
+- České stanice MPO bez API klíče: statický snímek 31. 10. 2026, 3 796 použitelných záznamů před slučováním. Evropská data Open Charge Map se společným klíčem nastavitelným ve správě nebo s osobním klíčem.
 - Výšky a počasí v prohlížeči přes Open-Meteo, aktuální počasí na startu zvlášť. Neúspěšné načtení má explicitní upozornění a náhradní podmínky.
 - Čtecí neoficiální My Renault EU: přihlášení, e-mailové 2FA, výběr vozu a načtení SoC. Heslo se neukládá. Neovládá topení ani nabíjení, nečte SoH.
 - Mapové podklady Liberty/Positron/Dark a záložní OSM. Tmavý a světlý režim webu nezávisle na mapě.
 
 ## Přesnost a provoz
 
-Model není kalibrovaný pro konkrétní vůz. Zimní přirážka je zatím procentní, bez samostatného modelu tepelného čerpadla/odmrazování. Odbočky k nabíječkám jsou odhadem, nikoli ověřenou silniční dostupností. Spotřeba používá odhadované rychlosti po úsecích; při chybějících datech je označen fallback na průměr. Volba vynechání mýtného vyžaduje ORS_API_KEY nebo vlastní OSRM s odpovídajícím profilem (viz návod Synology). Nejsou živé ceny, obsazenost, doprava ani přesné nabíjecí křivky. Počasí nezahrnuje čas nabíjecích přestávek. Při výpadku předpovědi se používá 15 °C, bezvětří a sucho s upozorněním.
+Model není kalibrovaný pro konkrétní vůz. HVAC má samostatný časový model PTC/tepelného čerpadla, vyhřátí kabiny a odhad odmrazování. Výchozí parametry nejsou kalibrované pro konkrétní vůz; skutečné cykly a ohřev baterie se nečtou. Odbočky k nabíječkám jsou odhadem, nikoli ověřenou silniční dostupností. Spotřeba používá odhadované rychlosti po úsecích; při chybějících datech je označen fallback na průměr. Volba vynechání mýtného vyžaduje ORS_API_KEY nebo vlastní OSRM s odpovídajícím profilem (viz návod Synology). Nejsou živé ceny, obsazenost, doprava ani přesné nabíjecí křivky. Počasí nezahrnuje čas nabíjecích přestávek. Při výpadku předpovědi se používá 15 °C, bezvětří a sucho s upozorněním.
 
 Vlastní hosting stále používá externí služby OSRM, Photon/Nominatim, Open-Meteo, OCM a mapové dlaždice. Před větším či komerčním provozem ověřte jejich licence, kvóty a tarify. Účty jsou ve výchozím stavu na pozvánku; webová administrace nyní podporuje jednorázové pozvánky a ruční aktualizaci MPO. Roli správce svému existujícímu účtu udělíte jednou příkazem `node server/admin.mjs grant-admin EMAIL` v kontejneru. E-mailové ověřování a samoobslužný reset hesla nejsou implementované.
 

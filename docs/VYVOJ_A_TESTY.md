@@ -87,3 +87,5 @@ Lokálně se Docker test neprovádí, pokud Docker CLI/daemon není k dispozici.
 Regrese pozvánek pokrývá okrajové mezery/nové řádky, zachování velikosti písmen, soukromou atomickou výměnu oddělenou od šifrovacího klíče a skutečnou registraci přes HTTP novým kódem po jeho výměně bez restartu.
 
 Testy geokódování pokrývají normalizaci, správné parametry Photon, cache, přechod na záložní zdroj, prázdné výsledky, sdílený limit i mezi dvěma SQLite spojeními, Retry-After a výpadek obou poskytovatelů. HTTP test odmítá staré automatické požadavky bez mode=manual.
+
+Nové testy test/hvac.test.mjs ověřují časovou integraci, předehřev, chování PTC/čerpadla, vlhkost/odmrazování, chlazení, rozpad energie a nezávislost počátečního ohřevu na hustotě mapového vzorkování. Test/shared-charging.test.mjs ověřuje šifrování, výměnu/odebrání klíče, sdílenou cache a kvótu. Serverový HTTP test ověřuje správce vs. běžného uživatele, zákaz CSRF, metadata bez tajných hodnot, použití společného stavu napříč účty a návrat k osobním klíčům po odstranění. Číselné HVAC parametry nejsou ověřené měřením skutečného auta.

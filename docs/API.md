@@ -12,7 +12,7 @@ API je interní rozhraní webu na stejné doméně, nikoli publikované API se s
 | `GET /api/records` | Přihlášení | Nejvýše 200 vlastních profilů/cest, bez owner v odpovědi |
 | `POST /api/records` | `{kind:"profile"|"trip", id?:UUID, payload:...}`; do 30 000 znaků | `{id}`; bez cizích změn, limit 200 |
 | `DELETE /api/records?id=...` | Vlastní ID | `{ok:true}` |
-| `GET /api/charging-source` | Přihlášení | `{configured:boolean}`; klíč se nevrací |
+| `GET /api/charging-source` | Přihlášení | `{configured,sharedConfigured,personalConfigured}`; klíč se nevrací |
 | `POST /api/charging-source` | `{key:string}`; 8–256 tisknutelných ASCII znaků | Uloží šifrovaný klíč, vymaže vlastní OCM cache |
 | `DELETE /api/charging-source` | Přihlášení a Origin | Odstraní vlastní klíč a cache |
 | `GET /api/renault` | Přihlášení | Veřejný stav propojení, maskované údaje a případné měření |
@@ -96,3 +96,13 @@ Geokodér se volá pouze explicitním potvrzením hledání. Parametr mode=manua
 - `{ "action": "invitation-revoke", "id": "..." }`: zrušení nepoužité pozvánky.
 
 Vyžaduje aktuální vlastní relaci s rolí správce ověřenou v databázi. Nepřihlášený dostane 401, běžný uživatel 403. Mutace vyžadují přesný Origin, JSON a tělo nejvýše 2 000 znaků. Odpovědi jsou no-store. Na Sites endpoint vrací 404. Roli přiděluje výhradně CLI `grant-admin EMAIL`, odebírá `revoke-admin EMAIL`; běžné přihlášení ani pozvánka roli neudělí.
+
+## Společný Open Charge Map a HVAC
+
+Na samostatném serveru správce používá `POST /api/admin` s `{action:"ocm-save",key:"..."}` nebo `{action:"ocm-delete"}`. Formát klíče je 8–256 tisknutelných ASCII znaků bez mezer; okrajové mezery se odstraní. Přístup i Origin se ověřují stejně jako u ostatních akcí administrace. Metadata `/api/admin` obsahují jen `ocm:{configured,updatedAt}`. Klíč se nikdy nevrací a uložení jej neověřuje vůči upstreamu.
+
+`GET /api/charging-source` a odpovědi jeho mutací vracejí `{configured,sharedConfigured,personalConfigured}`. Běžné mutace mění výhradně osobní klíč účtu, nemohou změnit společný. Při plánování má společný přednost. Rozhraní pro osobní klíče zůstává kompatibilní.
+
+Vozidlo má nové volitelné parametry s výchozími hodnotami: `heatingType` = ptc (alternativy heatPump/off), `cabinTemperature` = 21 °C (16–28), `cabinHeatLoss` = 90 W/K (30–250), `hvacMaxPower` = 6 kW (1–12). Nastavení cesty má `cabinPreconditioned` = false a `defrostMode` = auto (alternativy off/frequent). Normalizují se i při uložení/importu starších profilů a cest; export zůstává verze 1.
+
+Výsledek přidává `drivingEnergy`, `hvacEnergy`, `hvac:{energy,heating,cooling,defrost,fan}` v kWh a `hvacCabinEndTemperature` v °C. `energy` a kumulativní `profile.energy` už HVAC obsahují. Kompletní výpočet s předpovědí se stejně jako dříve dokončuje v prohlížeči; Open-Meteo navíc vrací hodinovou relative_humidity_2m. Při nedostupné vlhkosti používá model náhradních 80 %, nikoli nepravdivě skutečné měření.

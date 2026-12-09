@@ -14,7 +14,7 @@
 
 - **Kapacita:** využitelná kapacita nové baterie, nikoli hrubá katalogová kapacita.
 - **Degradace:** procentní snížení této kapacity; model ji odečte právě jednou.
-- **Spotřeba:** referenční hodnota při 90 km/h a 15 °C.
+- **Spotřeba:** referenční hodnota při 90 km/h a 15 °C bez topení a klimatizace.
 - **Hmotnost:** vůz; posádka a zavazadla se přičítají zvlášť.
 - **AC výkon:** omezení palubní nabíječky. Pro Renault ZOE ZE50 R110 2020 nastavte podle vlastního ověření AC 22 kW.
 - **DC výkon a konektory:** CCS povolte jen u auta, které jej skutečně má. U ZOE může jít o volitelnou výbavu. Palubní AC výkon a DC limit jsou nezávislé.
@@ -43,7 +43,11 @@ Nastavení se pamatuje v tomto prohlížeči odděleně podle účtu a ukládá 
 
 ## Open Charge Map
 
-V **Moje vozidla → Zdroje nabíjecích stanic** zadejte vlastní klíč získaný na https://openchargemap.org/profile (My apps / Register an application). Klíč neposílejte do chatu, issue nebo GitHubu. Ukládá se serverově šifrovaně. Uložení kontroluje formát; skutečná platnost se ověří až při výpočtu trasy. Bez klíče funguje český seznam MPO a vlastní ověřené body.
+Na vlastním serveru může správce zadat **jeden společný klíč v Správa → Společný Open Charge Map**. Klíč se použije pro všechny přihlášené účty, běžný uživatel ho nevidí ani nemusí zadávat. Stav najdete v Moje vozidla → Zdroje nabíjecích stanic. Uložení klíče ještě nepotvrzuje jeho platnost, ta se ověří při příštím plánování.
+
+Není-li společný klíč nastavený, lze dál použít osobní klíč z [Open Charge Map](https://openchargemap.org/profile), My apps → Register an application. Starší osobní klíče zůstávají šifrovaně uložené; při nastavení společného se nepoužijí. Můžete je odstranit samostatně. Na Sites zůstává zadání osobního klíče.
+
+Společné výsledky se cachují na hodinu; nové dotazy mají limit 12 za minutu pro celý server. Při chybě poskytovatele nebo vyčerpání limitu plánovač zobrazí upozornění a ponechá MPO a vlastní stanice. OCM nezaručuje aktuální obsazenost, ceny, přístup ani úplnost dat. Výběr konektorů a výkonů se přizpůsobí vašemu autu při plánování.
 
 ## Alternativy, mapy a vzhled
 
@@ -74,3 +78,11 @@ Výběr podporuje stejnou oblast jako plánovač: 34–72° s. š., 25° z. d. a
 ## Sbalení filtru provozovatelů
 
 Panel **Nabíječky a provozovatelé** pod mapou rozbalíte nebo sbalíte kliknutím na záhlaví (z klávesnice Enter nebo mezerník). Výchozí stav je sbalený. Záhlaví ukazuje aktivní režim, počet vybraných provozovatelů a stav mapové vrstvy. Sbalení nastavení nemění; filtr dál platí pro mapu i plánování.
+
+## Nastavení topení a klimatizace
+
+V **Moje vozidla → Topení a klimatizace (HVAC)** zvolte PTC, tepelné čerpadlo s elektrickým dohřevem nebo vypnuté HVAC. Nastavte teplotu kabiny. Rozšířené parametry obsahují tepelné ztráty kabiny a maximální elektrický příkon; výchozí hodnoty jsou obecné odhady, nikoli katalogový profil ZOE nebo jiného auta. U starších profilů je výchozí PTC; vyberte skutečné vybavení svého vozu. Referenční spotřebu zadejte bez HVAC.
+
+V plánovači nastavte **Odmrazování a odmlžování**: odhad podle počasí, časté používání, nebo bez přirážky. Volba bez přirážky nevypíná samotné topení. Předehřátou/vychlazenou kabinu ze sítě označte zvlášť a počáteční nabití zadejte až po předehřevu. Nastavení se ukládá s cestou.
+
+Ve výsledku rozbalte **HVAC během jízdy**: uvidíte topení, klimatizaci, ventilátor a přirážku za odmrazování. Tato energie je již započtená v celkové spotřebě a rezervě baterie. Jde o podrobnější orientační model, který nečte skutečné cykly auta a nezahrnuje ohřev baterie ani HVAC během nabíjecích přestávek.

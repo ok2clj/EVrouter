@@ -20,7 +20,7 @@ Klíč nesmí být v Git historii, veřejném build artefaktu, issue ani exportu
 
 - Plánování: best-effort paměťový limiter na identitu a worker, 30 sekund; ne globální ochrana před zneužitím.
 - Renault: limity v D1; login 5/15 minut, kód 3/10 minut, výzva 10 minut s nejvýše 5 použitími, měření 1/min.
-- OCM: cache podle vlastníka a oblasti na hodinu; expirované řádky se uklízejí při novém načtení.
+- OCM: cache podle osobního vlastníka nebo revize společného klíče a oblasti na hodinu; expirované řádky se uklízejí při novém načtení.
 - Počasí a výška: paměťová cache prohlížeče 10 minut, deduplikace souběžných požadavků, žádné automatické obcházení 429.
 - Diagnostika serverových dat: paměťová cache 5 minut.
 
@@ -71,3 +71,5 @@ Pozvánku lze samostatně atomicky vyměnit příkazem `node server/admin.mjs ro
 Geokódování ukládá veřejné výsledky dotazů pod jejich SHA-256 na 24 hodin, nejvýše 500 položek. Hash dotazu není zárukou anonymizace adres; přístup k DB a zálohám zůstává omezený. Cache neobsahuje identitu uživatele a uživatelské API neumožňuje její hromadné čtení. Limity a cooldowny jsou sdílené přes D1/SQLite.
 
 Ruční aktualizace MPO nestahuje uživatelem zadanou URL: pouze pevnou oficiální stránku a HTTPS přílohu pod /assets/ na mpo.gov.cz nebo www.mpo.gov.cz. Přesměrování, uživatelská jména, porty a query se odmítají. Import má velikostní limity pro síť i rozbalená XML, odmítá DTD/entity, ověřuje známé sloupce a úplnost. Data z XLSX se nevykonávají jako program ani vzorce. Při neúspěchu se katalog nenahradí. Aktualizovaný katalog je v privátní SQLite, nikoli ve veřejném adresáři aplikace.
+
+Společný OCM klíč smí měnit pouze správce přes přesný Origin a vlastní relaci. Ukládá se AES-GCM v server_settings s odděleným účelem charging-shared a vlastníkem server:ocm. /api/admin vrací pouze stav a čas změny, běžné /api/charging-source pouze příznaky společného/osobního propojení. Klíč se nevrací ani správci, není v URL, cache, uživatelském exportu či logu. Při odstranění zůstávají osobní propojení zachovaná. Společná cache může obsahovat výřez oblasti trasy; patří mezi privátní provozní údaje serveru a záloh.

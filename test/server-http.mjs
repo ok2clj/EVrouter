@@ -30,6 +30,13 @@ try{
  assert.equal((await post('/api/admin',{action:'mpo-update'},bob,{'oai-authenticated-user-id':'admin'})).status,403);
  execFileSync(process.execPath,['server/admin.mjs','grant-admin','alice@example.test'],{env:{...process.env,APP_URL:origin,DATA_DIR:data},stdio:['ignore','pipe','pipe']});
  assert.equal((await fetch(origin+'/api/admin',{headers:{cookie:alice}})).status,200);
+ const sharedOCM='shared-ocm-test-key-not-a-production-secret';
+ assert.equal((await post('/api/admin',{action:'ocm-save',key:sharedOCM},bob)).status,403);
+ assert.equal((await post('/api/admin',{action:'ocm-save',key:sharedOCM},alice,{Origin:'https://evil.test'})).status,403);
+ const setShared=await post('/api/admin',{action:'ocm-save',key:sharedOCM},alice);assert.equal(setShared.status,200);const sharedOverview=await setShared.text();assert.ok(!sharedOverview.includes(sharedOCM));assert.equal(JSON.parse(sharedOverview).ocm.configured,true);
+ const bobShared=await (await fetch(origin+'/api/charging-source',{headers:{cookie:bob}})).json();assert.deepEqual(bobShared,{configured:true,sharedConfigured:true,personalConfigured:false});
+ assert.ok(!(await (await fetch(origin+'/api/admin',{headers:{cookie:alice}})).text()).includes(sharedOCM));
+ assert.equal((await post('/api/admin',{action:'ocm-save',key:'bad key'},alice)).status,400);
  assert.ok((await (await fetch(origin,{headers:{cookie:alice}})).text()).includes('href="/admin"'));
  assert.equal((await post('/api/admin',{action:'invitation-create',days:7},alice,{Origin:'https://evil.test'})).status,403);
  const created=await post('/api/admin',{action:'invitation-create',days:7},alice);assert.equal(created.status,200);const invite=await created.json();assert.ok(invite.link.startsWith(origin+'/login#invitation='));
@@ -48,8 +55,10 @@ try{
  assert.equal((await createWith(invitation)).status,403);
  assert.equal((await createWith(' \n'+nextInvitation+'\r\n ')).status,200);
 
- const saved=await post('/api/records',{kind:'profile',payload:{...defaultVehicle,name:'Alice vehicle'}},alice);assert.equal(saved.status,200,await saved.clone().text());const {id}=await saved.json();
+ const saved=await post('/api/records',{kind:'profile',payload:{...defaultVehicle,name:'Alice vehicle',heatingType:'heatPump',cabinTemperature:20,cabinHeatLoss:85,hvacMaxPower:5}},alice);assert.equal(saved.status,200,await saved.clone().text());const {id}=await saved.json();
  const own=await (await fetch(origin+'/api/records',{headers:{cookie:alice}})).json();assert.equal(own.length,1);assert.equal(own[0].payload.name,'Alice vehicle');
+ assert.equal(own[0].payload.heatingType,'heatPump');assert.equal(own[0].payload.cabinTemperature,20);assert.equal(own[0].payload.cabinHeatLoss,85);assert.equal(own[0].payload.hvacMaxPower,5);
+ assert.equal((await post('/api/records',{kind:'profile',payload:{...defaultVehicle,hvacMaxPower:99}},alice)).status,400);
  assert.deepEqual(await (await fetch(origin+'/api/records',{headers:{cookie:bob}})).json(),[]);
  assert.equal((await post('/api/records',{kind:'profile',id,payload:defaultVehicle},bob)).status,404);
  assert.equal((await post('/api/records',{kind:'profile',payload:defaultVehicle},alice,{Origin:'https://evil.test'})).status,403);
@@ -65,10 +74,15 @@ try{
  const freshCatalogue=await fetch(origin+'/api/stations',{headers:{cookie:alice}});assert.ok(freshCatalogue.headers.get('cache-control').includes('no-store'));const fresh=await freshCatalogue.json();assert.equal(fresh.asOf,'2026-11-30');assert.ok(fresh.stations.some(s=>s.name==='Updated catalogue test station'));
  const secret='ocm-only-a-test-key-never-sent-upstream';assert.equal((await post('/api/charging-source',{key:secret},alice)).status,200);
  assert.equal((await (await fetch(origin+'/api/charging-source',{headers:{cookie:alice}})).json()).configured,true);
- assert.equal((await (await fetch(origin+'/api/charging-source',{headers:{cookie:bob}})).json()).configured,false);
+ assert.equal((await (await fetch(origin+'/api/charging-source',{headers:{cookie:bob}})).json()).sharedConfigured,true);
  assert.ok(!(await readFile(join(data,'evrouter.db'))).includes(Buffer.from(secret)));
+ assert.ok(!(await readFile(join(data,'evrouter.db'))).includes(Buffer.from(sharedOCM)));
  await stop();await start();
  assert.equal((await fetch(origin+'/api/admin',{headers:{cookie:alice}})).status,200);
+ assert.equal((await (await fetch(origin+'/api/charging-source',{headers:{cookie:bob}})).json()).sharedConfigured,true);
+ assert.equal((await post('/api/admin',{action:'ocm-delete'},alice)).status,200);
+ assert.deepEqual(await (await fetch(origin+'/api/charging-source',{headers:{cookie:bob}})).json(),{configured:false,sharedConfigured:false,personalConfigured:false});
+ assert.deepEqual(await (await fetch(origin+'/api/charging-source',{headers:{cookie:alice}})).json(),{configured:true,sharedConfigured:false,personalConfigured:true});
  assert.equal((await (await fetch(origin+'/api/stations',{headers:{cookie:alice}})).json()).asOf,'2026-11-30');
  assert.ok((await (await fetch(origin+'/api/records',{headers:{cookie:alice}})).json()).some(r=>r.id===id));
  assert.equal((await (await fetch(origin+'/api/charging-source',{headers:{cookie:alice}})).json()).configured,true);

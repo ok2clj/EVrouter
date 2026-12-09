@@ -202,3 +202,11 @@ Z terminálu NAS lze použít `sudo docker compose exec web node server/admin.mj
 - **Aktualizovat MPO nabíječky:** server najde nejnovější podporovaný XLSX na oficiální stránce MPO, ověří datum, sloupce, souřadnice, konektory a počet použitelných záznamů. Změnu uloží do SQLite v trvalém svazku. Není potřeba znovu sestavovat obraz ani restartovat aplikaci. V plánovači obnovte stránku a přepočítejte dřívější trasu.
 
 Aktualizace je ruční, nejvýše jednou za minutu, se společným zámkem proti souběhu. Při výpadku MPO, změně formátu, nečekaném poklesu počtu stanic nebo starším vydání zůstanou původní data. Administrace ukazuje datum evidence, počet záznamů, poslední úspěšnou kontrolu a případnou chybu. Stav „beze změny“ znamená, že MPO poskytuje stejný soubor. Nejde o živé údaje ani kontrolu obsazenosti. Záloha SQLite zahrnuje správce, pozvánky i stažený katalog.
+
+## Jeden Open Charge Map klíč pro celý server
+
+Po aktualizaci aplikace otevřete jako správce **Správa → Společný Open Charge Map**, vložte klíč aplikace a stiskněte **Uložit společný klíč**. Do .env ani Compose jej zapisovat nemusíte. Běžným uživatelům se zobrazí stav, že evropská data zajišťuje správce. Změna platí při příštím výpočtu trasy bez restartu.
+
+Klíč je šifrovaný ve SQLite pomocí stávajícího encryption.key, který již používají ostatní propojení. Odpovědi API nevracejí klíč ani jeho maskovanou část. Při jeho změně či odstranění se vymaže společná OCM cache; osobní klíče a jejich data zůstanou. Společný klíč má přednost, bez něj se použije případný osobní klíč účtu. Odstranění neobnovuje starý společný klíč, je nutné jej znovu zadat.
+
+Hodinová cache a limit 12 nových upstream požadavků za minutu platí společně pro všechny účty. Limit není zárukou kvóty poskytovatele: případné odmítnutí OCM se zobrazí s varováním, MPO zůstane dostupné. Zálohujte SQLite i encryption.key; sdílený klíč není součástí uživatelského exportu.

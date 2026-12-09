@@ -8,17 +8,24 @@ Využitelná kapacita = kapacita nové baterie × (1 − degradace / 100). Trasa
 
 Referenční spotřeba se upravuje podle odhadovaných rychlostí jednotlivých úseků, směru a síly větru, teploty, deště a zatížení. Používá se zjednodušený aerodynamický faktor omezený na 0,65 až 1,7. Déšť zvyšuje základ o 6 %. Převýšení používá hmotnost auta s posádkou, gravitační energii, účinnost výjezdu 88 % a rekuperaci sestupu 65 %. Minimální odběr 0,02 kWh/km zabraňuje neomezené výrobě energie při klesání. Používají se odhadované časy/vzdálenosti úseků z routeru, nikoli měřená rychlost. Nelineární aerodynamický faktor se vyhodnotí pro jednotlivé úseky a váží jejich délkou; rychlost dálnice se tedy předem neprůměruje s městem. Pokud jsou údaje neúplné nebo nesouhlasí s délkou trasy, použije se výslovně označený průměr celé varianty.
 
-## Zima a topení
+## HVAC: topení, klimatizace a odmrazování
 
-Teplotní faktor je `1 + max(0, 15 − T) × 0,008 + max(0, T − 25) × 0,005`.
+Referenční spotřeba při 90 km/h a 15 °C nyní znamená **spotřebu bez HVAC**. Původní souhrnný teplotní faktor byl nahrazen menším zbytkovým faktorem pro jízdní ztráty `1 + max(0, 15 − T) × 0,003 + max(0, T − 25) × 0,001`. Kabina se k němu přičítá samostatně v kWh. Starší profily dostanou výchozí HVAC parametry; pokud jejich referenční spotřeba už obsahovala topení, upravte ji, aby se energie nepočítala dvakrát.
 
-| Teplota | Samotná teplotní přirážka |
-|---|---|
-| 0 °C | +12 % |
-| −10 °C | +20 % |
-| −20 °C | +28 % |
+Implementace `lib/hvac.mjs` používá jednoduchý tepelný model kabiny. Tepelné ztráty jsou `H × (Tkabina − Tvenku)`; výchozí H = 90 W/K, měnitelné v profilu 30–250 W/K. Tepelná kapacita interiéru je modelový odhad 0,018 kWh/K. Nejvýše třicetisekundové kroky integrují dodané/odebrané teplo a průběžnou teplotu kabiny, takže počáteční ohřev se neopakuje při každém mapovém úseku. Výchozí cílová teplota je 21 °C (16–28), maximální elektrický příkon 6 kW (1–12). Hodnoty nejsou kalibrací konkrétního auta.
 
-Přirážka zastupuje zimní vlivy souhrnně. Samostatný počáteční ohřev kabiny, příkon a COP tepelného čerpadla, odmrazovací cykly, předehřev při připojení k síti, snížená kapacita studené baterie a její teplota ani omezení rekuperace nejsou implementované. Na krátkých zimních cestách může být odhad optimistický. Nezaměňovat degradaci za dočasný vliv chladu.
+- **PTC:** COP = 1. Energie elektrického topení odpovídá dodanému teplu.
+- **Tepelné čerpadlo s elektrickým dohřevem:** modelový COP lineárně prochází body −20 °C → 1; −10 °C → 1,5; 0 °C → 2,3; 10 °C → 3; 20 °C → 3,5. Za mezemi se omezuje na krajní hodnotu. Při silném mrazu tím přibližuje odporový dohřev. Nejde o skutečnou COP mapu Renaultu ani jiného vozu.
+- **Klimatizace:** modelový COP = 2,5 pro oba zapnuté typy HVAC; ventilátor má příkon 80 W při aktivním požadavku. Volba „Topení i klimatizace vypnuté“ vypíná veškerou kabinovou energii, nikoli ostatní zimní jízdní ztráty.
+- **Odmrazování podle počasí:** u čerpadla se při teplotě −12 až +7 °C a vlhkosti alespoň 75 % nebo srážkách předpokládá desetiprocentní časový podíl elektrického dohřevu během odmrazování. Efektivní COP je `1 / ((1 − podíl) / COP + podíl)`. Chybějící vlhkost se nahrazuje 80 % s upozorněním.
+- **Časté odmrazování/odmlžování:** u čerpadla v uvedeném teplotním rozsahu zvýší podíl na 22 % i bez vlhké předpovědi; u obou zapnutých typů přidává při venkovní teplotě pod 10 °C modelových 300 W na odmlžování. „Bez přirážky“ tyto dva příspěvky vypne, běžné topení zůstává.
+- **Předehřev/vychlazení ze sítě:** kabina začíná na cílové teplotě. Jinak začíná na venkovní teplotě prvního vzorku. Počáteční SoC je hodnota po předehřevu, energie ze sítě se do odběru baterie během jízdy nepřičítá.
+
+Čas se přiděluje podle časů jednotlivých silničních úseků, normalizovaných na celkový čas routeru. Při chybějících údajích se rozdělí podle délky. Výsledek rozlišuje jízdu/převýšení, topení, chlazení, ventilátor a přirážku za odmrazování. Součet HVAC je již uvnitř kumulativního energetického profilu, takže ovlivňuje rezervu, nabíjecí zastávky i dojezd. Při velkém rozdílu koncové a požadované teploty kabiny se zobrazí varování na krátkou cestu nebo nedostatečný příkon.
+
+Model používá čas jízdy: **nezahrnuje HVAC při nabíjení a ostatních zastávkách, ohřev baterie, sluneční zisky, otevírání dveří, skutečný stav námrazy ani řídicí strategii konkrétního auta**. Podíly odmrazování a COP křivka jsou transparentní modelové předpoklady, nikoli předpověď skutečných cyklů. Dočasné omezení kapacity studené baterie a rekuperace není implementované; degradace je jiný jev. Přesnost vůči konkrétním jízdám nebyla prokázána a vyžaduje kalibraci.
+
+Fyzikální souvislosti a vliv kombinace čerpadla/PTC popisuje [DOE: Impact of Cold Ambient Temperature on BEV Performance](https://www.energy.gov/sites/default/files/2024-10/Impact_of_Cold_Ambient_Temperature_on_BEV_Performance_v15_TechEditFinal_12Sep2024__0.pdf). Tento zdroj není potvrzením výše uvedených výchozích parametrů aplikace.
 
 ## Počasí a výška
 
@@ -52,7 +59,7 @@ OSRM alternativy nejsou zaručené. Aplikace se pokusí vyloučit dálnice a př
 
 ## Další vývoj
 
-Silniční odbočky a směrová přístupnost; zimní HVAC a teplota baterie; křivky konkrétních modelů; počasí posunuté o přestávky; individuální optimální cílové SoC; kalibrace jízdními daty; živý stav/ceny; distribuované limity. Samostatná identita a SQLite adaptér pro Synology jsou již implementované a nejsou součástí tohoto seznamu dalšího vývoje. Žádná z těchto položek není vydávána za hotovou funkci.
+Silniční odbočky a směrová přístupnost; kalibrace HVAC, skutečné odmrazovací cykly a teplota baterie; křivky konkrétních modelů; počasí posunuté o přestávky; individuální optimální cílové SoC; kalibrace jízdními daty; živý stav/ceny; distribuované limity. Samostatná identita a SQLite adaptér pro Synology jsou již implementované a nejsou součástí tohoto seznamu dalšího vývoje. Žádná z těchto položek není vydávána za hotovou funkci.
 
 
 ## Vynechání mýtného

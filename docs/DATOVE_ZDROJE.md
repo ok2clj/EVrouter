@@ -11,9 +11,9 @@ Import: `python3 scripts/import-mpo.py /cesta/Seznam_verDS_2026_10_31_v00.xlsx`.
 
 ## Open Charge Map
 
-Volitelný vlastní API klíč je šifrovaný na serveru. Požadavek používá bounding box všech variant, `opendata=true`, maxresults 2000 a konektory ID 25 (Type 2 socket), 1036 (Type 2 tethered), 33 (CCS2). CCS1/ID32 se nepoužívá. Výslovně neprovozní nebo soukromé záznamy se vyřazují; neznámý stav není potvrzení dostupnosti. Chybějící výkon se označuje odhadem. Název poskytovatele a jeho licence se uchovávají v atribuci a jsou dostupné u výsledků.
+Na vlastním serveru lze v administraci nastavit společný šifrovaný API klíč aplikace pro všechny účty. Má přednost před osobními klíči; není-li nastavený, použije se vlastní osobní klíč účtu. Na Sites zůstává osobní varianta. Požadavek používá bounding box všech variant, `opendata=true`, maxresults 2000 a konektory ID 25 (Type 2 socket), 1036 (Type 2 tethered), 33 (CCS2). CCS1/ID32 se nepoužívá. Výslovně neprovozní nebo soukromé záznamy se vyřazují; neznámý stav není potvrzení dostupnosti. Chybějící výkon se označuje odhadem. Název poskytovatele a jeho licence se uchovávají v atribuci a jsou dostupné u výsledků.
 
-Při dosažení limitu může být oblast neúplná. Výsledky se cachují na hodinu a nejsou živou obsazeností. Každý zdroj může mít jiné podmínky; licence aplikace nepřepisuje licence dat. Aplikace se spoléhá na poskytovatelem označený příznak otevřených dat, neprovádí právní audit každého záznamu.
+Při dosažení limitu může být oblast neúplná. Výsledky se cachují na hodinu podle stejného směrem ven zaokrouhleného obdélníku, jaký se posílá poskytovateli. Společný klíč sdílí cache i limit 12 nových požadavků za minutu, totožné souběžné dotazy v procesu se slučují. Cache neobsahuje klíč. Nová revize klíče má oddělený prostor; staré rozpracované odpovědi nepřepíšou novou cache. Výsledky nejsou živou obsazeností. Každý zdroj může mít jiné podmínky; licence aplikace nepřepisuje licence dat. Aplikace se spoléhá na poskytovatelem označený příznak otevřených dat, neprovádí právní audit každého záznamu.
 
 [API](https://www.openchargemap.org/develop/api) · [Vlastní klíč](https://openchargemap.org/profile) · [Export/reference data](https://github.com/openchargemap/ocm-export).
 

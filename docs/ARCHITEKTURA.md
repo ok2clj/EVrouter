@@ -22,7 +22,7 @@ flowchart LR
 
 1. `/api/plan` ověří identitu, Origin, velikost požadavku, schéma a čas odjezdu.
 2. `lib/routes.mjs` získá skutečné silniční varianty OSRM. Záložní koridory zachovají pořadí uživatelských bodů.
-3. `lib/station-provider.ts` vybere MPO v obdélníku všech variant a případně přidá uživatelská OCM data z hodinové cache či upstreamu. Přidají se vlastní ověřené stanice.
+3. `lib/station-provider.ts` vybere MPO v obdélníku všech variant a případně přidá OCM data ze společného serverového nebo osobního klíče z hodinové cache či upstreamu. Přidají se vlastní ověřené stanice.
 4. Pro každou trasu se vzorkuje geometrie až do 100 bodů a na ni se promítnou stanice; zůstává koridor do 8 km.
 5. Server vrátí varianty označené `environmentPending`. Počáteční čísla nejsou finálním výsledkem pro uživatele.
 6. `lib/environment.mjs` v prohlížeči doplní výšku a předpověď a znovu spočítá energii, projekce stanic a nabíjecí plán. Při chybě přidá explicitní náhradní podmínky.
@@ -54,7 +54,7 @@ flowchart LR
 | `renault_challenges` | Dočasné šifrované ověřovací výzvy s expirací a počtem pokusů |
 | `renault_requests` | Distribuované limity pokusů Renaultu |
 | `charging_credentials` | Šifrovaný OCM klíč na vlastníka |
-| `charging_cache` | OCM odpověď podle vlastníka a obdélníku; expirace 1 hodina |
+| `charging_cache` | OCM odpověď podle vlastníka/revize společného klíče a obdélníku; expirace 1 hodina |
 
 Migrace 0000 vytváří records, 0001 Renault, 0002 OCM a 0003 cache/limity geokódování. SQL je součástí repozitáře; skutečná databáze nikoli. Standalone eviduje použité migrace a kontrolní součty v server_migrations a přidává server_users, server_sessions a server_limits. Cache jsou provozní data, nikoli autoritativní seznam stanic. Automatická deduplikace se provádí jen uvnitř stejného zdroje a původního provozovatele podle zaokrouhlené polohy. MPO a OCM proto mohou obsahovat duplicitní fyzická místa.
 
@@ -76,3 +76,5 @@ server/auth.mjs implementuje pozvánkovou registraci, scrypt hesla, náhodné to
 Docker má neprivilegovaného uživatele node, read-only root, zapisovatelný /data, dočasný /tmp a healthcheck /api/health. Runtime image obsahuje sestavený server, serverové pomocné skripty, SQL a závislosti; nepřenáší lokální databáze ani tajné hodnoty ze zdroje.
 
 Vyhledávání míst nyní používá lib/geocoding.mjs: Photon + nezávislý Nominatim pro explicitní uživatelský dotaz. Geocoding_cache uchovává veřejné výsledky pod hashem dotazu na 24 hodin (max. 500 položek), geocoding_limits zajišťuje společnou regulaci a cooldowny. UI nemá automatické geokódování při psaní.
+
+Standalone alias lib/shared-charging.mjs → server/shared-charging.mjs zpřístupňuje společné OCM nastavení pouze backendu. Na Sites vrací modul nepřítomné nastavení; neimportuje Node/SQLite. Server přidává tabulku server_settings automaticky při otevření DB. lib/ocm-cache.mjs sdílí hodinovou cache a procesový single-flight, limit společného klíče ukládá do server_limits. HVAC je čistý modul lib/hvac.mjs; používá ho tentýž energyProfile v serverovém i prohlížečovém výpočtu.
