@@ -118,6 +118,8 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) { super.onRequestPermissionsResult(code,permissions,results); if (code == LOCATION) { boolean allowed = false; for (int result : results) allowed |= result == PackageManager.PERMISSION_GRANTED; answerLocation(allowed); } }
     @Override protected void onActivityResult(int request, int result, Intent data) { super.onActivityResult(request,result,data); if (request == FILE && fileCallback != null) { fileCallback.onReceiveValue(result == RESULT_OK && data != null && data.getData() != null ? new Uri[]{data.getData()} : null); fileCallback = null; } }
     private void goBack() { if (web.getVisibility() == View.VISIBLE && web.canGoBack()) web.goBack(); else finish(); }
+    // API 33+ uses the dispatcher registered in onCreate; this override serves older Android.
+    @SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { goBack(); }
     @Override protected void onPause() { CookieManager.getInstance().flush(); web.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
