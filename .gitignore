@@ -66,3 +66,11 @@ yarn-error.log*
 /data-server/
 
 !.env.server.example
+
+# Android builds and local signing material
+/android/.gradle/
+/android/local.properties
+/android/**/build/
+*.jks
+*.keystore
+/outputs/

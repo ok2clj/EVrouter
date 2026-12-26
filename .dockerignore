@@ -28,3 +28,9 @@ evrouter-data*.json
 
 # Standalone Docker must not depend on Sites hosting metadata.
 .openai
+
+android
+outputs
+*.apk
+*.jks
+*.keystore
