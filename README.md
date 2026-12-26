@@ -29,6 +29,8 @@ Soukromý kód z posledního příkazu slouží k vytvoření prvního účtu na
 - Silniční plán s až šesti průjezdními body a třemi skutečně vypočítanými variantami. Výběr kartou nebo mapou; každá varianta má vlastní spotřebu a nabíjení. Záložní varianty přes pomocný bod jsou označené „Alternativní koridor“.
 - Volba AC / DC / obojí, respektování výkonu auta, rezerva a jednotný cílový SoC. Porovnání časů nabíjení a odboček; až pět vlastních ověřených stanic.
 - Nabíječky v mapě, seskupování, popisky, kompatibilita, hledání provozovatelů a režimy všichni / upřednostnit / pouze vybraní. Preference se pamatují v prohlížeči a ukládají s cestou.
+- Volba auto / motorka / skútr, malé baterie od 0,5 kWh, zásuvka 230 V a vzorové předvolby Silence S02 LS; [návod pro motorky](docs/MOTORKY.md).
+- Lehký [Android klient od Androidu 7](docs/ANDROID.md) s nastavením vlastního HTTPS serveru; testovací APK se sestavuje v GitHub Actions.
 - České stanice MPO bez API klíče: statický snímek 31. 10. 2026, 3 796 použitelných záznamů před slučováním. Evropská data Open Charge Map se společným klíčem nastavitelným ve správě nebo s osobním klíčem.
 - Výšky a počasí v prohlížeči přes Open-Meteo, aktuální počasí na startu zvlášť. Neúspěšné načtení má explicitní upozornění a náhradní podmínky.
 - Čtecí neoficiální My Renault EU: přihlášení, e-mailové 2FA, výběr vozu a načtení SoC. Heslo se neukládá. Neovládá topení ani nabíjení, nečte SoH.
@@ -44,6 +46,8 @@ Vlastní hosting stále používá externí služby OSRM, Photon/Nominatim, Open
 
 | Dokument | Obsah |
 |---|---|
+| [Android](docs/ANDROID.md) | Instalace APK, podporované telefony, nastavení serveru a sestavení |
+| [Motorky a Silence S02](docs/MOTORKY.md) | Profily, zásuvky 230 V, rychlost a směrování |
 | [Uživatelský návod](docs/UZIVATELSKY_NAVOD.md) | Profily, plán, SoC, rezerva, mapy, provozovatelé, Renault, OCM a data |
 | [Architektura](docs/ARCHITEKTURA.md) | Oba runtime režimy, výpočet a databáze |
 | [Model a omezení](docs/MODEL_A_OMEZENI.md) | Zima, nabíjení, preference, odbočky, limity a další vývoj |

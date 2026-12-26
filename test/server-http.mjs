@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
 import {DatabaseSync} from 'node:sqlite';
+import {silenceS02Preset} from '../lib/vehicles.mjs';
 import {defaultVehicle} from '../lib/energy.mjs';
 const data=await mkdtemp(join(tmpdir(),'evrouter-http-')),port=process.env.TEST_PORT??'5181',origin='http://127.0.0.1:'+port;
 let child,logs='';
@@ -68,6 +69,12 @@ try{
  assert.deepEqual(await (await fetch(origin+'/api/records',{headers:{cookie:bob}})).json(),[]);
  assert.equal((await post('/api/records/import',{version:1,records:[{kind:'profile',payload:{name:'broken'}}]},alice)).status,400);
 
+ const scooterPayload={...silenceS02Preset(2),heatingType:'ptc'};
+ const smallProfile=await post('/api/records',{kind:'profile',payload:scooterPayload},bob);assert.equal(smallProfile.status,200,await smallProfile.clone().text());
+ const smallOwn=await (await fetch(origin+'/api/records',{headers:{cookie:bob}})).json();assert.equal(smallOwn[0].payload.capacity,2);assert.equal(smallOwn[0].payload.acPower,.6);assert.equal(smallOwn[0].payload.heatingType,'off');assert.equal(smallOwn[0].payload.connectors,'schuko');
+ const scooterTrip={vehicle:scooterPayload,points:[{name:'Start',lat:50,lon:14},{name:'Cíl',lat:50.1,lon:14.1}],manualStations:[{point:{name:'Ověřená zásuvka',lat:50.05,lon:14.05},power:.6,connector:'schuko'}],settings:{startSoc:90,reserve:15,maxCharge:90,departure:new Date().toISOString()}};
+ assert.equal((await post('/api/records',{kind:'trip',payload:scooterTrip},bob)).status,200);
+ assert.equal((await post('/api/records',{kind:'profile',payload:{...scooterPayload,capacity:.1}},bob)).status,400);
  const stations=await (await fetch(origin+'/api/stations',{headers:{cookie:alice}})).json();assert.ok(stations.stations.length>2000);
  const updatedCatalogue=JSON.parse(await readFile('data/mpo-cz.json','utf8'));updatedCatalogue.asOf='2026-11-30';updatedCatalogue.stations[0].name='Updated catalogue test station';
  const catalogueDB=new DatabaseSync(join(data,'evrouter.db'));catalogueDB.prepare("INSERT INTO server_catalogues(id,payload) VALUES ('mpo',?)").run(JSON.stringify(updatedCatalogue));catalogueDB.close();

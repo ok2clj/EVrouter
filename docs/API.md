@@ -106,3 +106,11 @@ Na samostatném serveru správce používá `POST /api/admin` s `{action:"ocm-sa
 Vozidlo má nové volitelné parametry s výchozími hodnotami: `heatingType` = ptc (alternativy heatPump/off), `cabinTemperature` = 21 °C (16–28), `cabinHeatLoss` = 90 W/K (30–250), `hvacMaxPower` = 6 kW (1–12). Nastavení cesty má `cabinPreconditioned` = false a `defrostMode` = auto (alternativy off/frequent). Normalizují se i při uložení/importu starších profilů a cest; export zůstává verze 1.
 
 Výsledek přidává `drivingEnergy`, `hvacEnergy`, `hvac:{energy,heating,cooling,defrost,fan}` v kWh a `hvacCabinEndTemperature` v °C. `energy` a kumulativní `profile.energy` už HVAC obsahují. Kompletní výpočet s předpovědí se stejně jako dříve dokončuje v prohlížeči; Open-Meteo navíc vrací hodinovou relative_humidity_2m. Při nedostupné vlhkosti používá model náhradních 80 %, nikoli nepravdivě skutečné měření.
+
+## Typ vozidla a motorky
+
+V profilu je vehicleType = car/motorcycle/scooter (výchozí car), referenceSpeed v km/h (20–130; výchozí 90 pro auto, 45 pro ostatní) a maxSpeed (20–250; skútr nejvýše 120). Referenční rychlost nesmí být vyšší než maximální. Minimální capacity je 0,5 kWh, consumption 0,5 kWh/100 km, mass 30 kg, acPower 0,1 kW a power 0 kW. CCS/both vyžadují nenulový DC výkon. Starší profily se normalizují na auto.
+
+Konektor schuko je podporovaný v profilu i manualStations; manuální příkon má minimum 0,1 kW. U motorky a skútru se heatingType v normalizaci nastaví off a vypne se i přímo ve výpočtu. Import/export zůstává verze 1.
+
+/api/plan používá pro motorky Valhalla s příslušným costing, top_speed a kontrolou skutečných příznaků vyloučení dálnic/mýtného. Endpoint je pouze serverová VALHALLA_ROUTE_URL. Veřejný klient nemůže zadat libovolnou URL routeru. Nová migrace 0004 vytváří routing_limits pro společnou prodlevu Valhalla.

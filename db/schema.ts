@@ -7,3 +7,5 @@ export const chargingCredentials=sqliteTable('charging_credentials',{owner:text(
 export const chargingCache=sqliteTable('charging_cache',{id:text('id').primaryKey(),expires:integer('expires').notNull(),payload:text('payload').notNull()});
 export const geocodingCache=sqliteTable('geocoding_cache',{id:text('id').primaryKey(),expires:integer('expires').notNull(),payload:text('payload').notNull()});
 export const geocodingLimits=sqliteTable('geocoding_limits',{id:text('id').primaryKey(),until:integer('until').notNull()});
+
+export const routingLimits=sqliteTable('routing_limits',{id:text('id').primaryKey(),until:integer('until').notNull()});

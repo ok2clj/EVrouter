@@ -86,3 +86,7 @@ V **Moje vozidla → Topení a klimatizace (HVAC)** zvolte PTC, tepelné čerpad
 V plánovači nastavte **Odmrazování a odmlžování**: odhad podle počasí, časté používání, nebo bez přirážky. Volba bez přirážky nevypíná samotné topení. Předehřátou/vychlazenou kabinu ze sítě označte zvlášť a počáteční nabití zadejte až po předehřevu. Nastavení se ukládá s cestou.
 
 Ve výsledku rozbalte **HVAC během jízdy**: uvidíte topení, klimatizaci, ventilátor a přirážku za odmrazování. Tato energie je již započtená v celkové spotřebě a rezervě baterie. Jde o podrobnější orientační model, který nečte skutečné cykly auta a nezahrnuje ohřev baterie ani HVAC během nabíjecích přestávek.
+
+## Motorky, skútry a Android
+
+V editoru nejprve zvolte typ vozidla. Malé kapacity a příkony jsou nyní povolené, například 2/5,6 kWh a 0,6 kW pro základ S02 LS. Zadejte vlastní referenční rychlost spotřeby a skutečnou maximální rychlost. Podrobnosti jsou v [návodu pro motorky](MOTORKY.md); instalace klienta pro starší telefony je v [návodu Android](ANDROID.md).

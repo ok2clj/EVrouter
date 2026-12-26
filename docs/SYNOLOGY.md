@@ -210,3 +210,7 @@ Po aktualizaci aplikace otevřete jako správce **Správa → Společný Open Ch
 Klíč je šifrovaný ve SQLite pomocí stávajícího encryption.key, který již používají ostatní propojení. Odpovědi API nevracejí klíč ani jeho maskovanou část. Při jeho změně či odstranění se vymaže společná OCM cache; osobní klíče a jejich data zůstanou. Společný klíč má přednost, bez něj se použije případný osobní klíč účtu. Odstranění neobnovuje starý společný klíč, je nutné jej znovu zadat.
 
 Hodinová cache a limit 12 nových upstream požadavků za minutu platí společně pro všechny účty. Limit není zárukou kvóty poskytovatele: případné odmítnutí OCM se zobrazí s varováním, MPO zůstane dostupné. Zálohujte SQLite i encryption.key; sdílený klíč není součástí uživatelského exportu.
+
+## Aktualizace pro motorky a Android
+
+Po nahrání nových souborů znovu sestavte obraz a nahraďte kontejner. Migrace 0004 pro limit routeru se provede při startu; datový svazek a .env zachovejte. Pro motorky/skútry potřebuje NAS přístup na výchozí valhalla1.openstreetmap.de nebo vlastní VALHALLA_ROUTE_URL. Android APK se nestaví v NAS kontejneru, sestavuje ho samostatná GitHub Actions kontrola. Instalace a připojení na stejnou HTTPS adresu je v [ANDROID.md](ANDROID.md).

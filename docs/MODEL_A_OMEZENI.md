@@ -10,7 +10,7 @@ Referenční spotřeba se upravuje podle odhadovaných rychlostí jednotlivých 
 
 ## HVAC: topení, klimatizace a odmrazování
 
-Referenční spotřeba při 90 km/h a 15 °C nyní znamená **spotřebu bez HVAC**. Původní souhrnný teplotní faktor byl nahrazen menším zbytkovým faktorem pro jízdní ztráty `1 + max(0, 15 − T) × 0,003 + max(0, T − 25) × 0,001`. Kabina se k němu přičítá samostatně v kWh. Starší profily dostanou výchozí HVAC parametry; pokud jejich referenční spotřeba už obsahovala topení, upravte ji, aby se energie nepočítala dvakrát.
+Referenční spotřeba při nastavené rychlosti (u starších aut 90 km/h) a 15 °C nyní znamená **spotřebu bez HVAC**. Původní souhrnný teplotní faktor byl nahrazen menším zbytkovým faktorem pro jízdní ztráty `1 + max(0, 15 − T) × 0,003 + max(0, T − 25) × 0,001`. Kabina se k němu přičítá samostatně v kWh. Starší profily dostanou výchozí HVAC parametry; pokud jejich referenční spotřeba už obsahovala topení, upravte ji, aby se energie nepočítala dvakrát.
 
 Implementace `lib/hvac.mjs` používá jednoduchý tepelný model kabiny. Tepelné ztráty jsou `H × (Tkabina − Tvenku)`; výchozí H = 90 W/K, měnitelné v profilu 30–250 W/K. Tepelná kapacita interiéru je modelový odhad 0,018 kWh/K. Nejvýše třicetisekundové kroky integrují dodané/odebrané teplo a průběžnou teplotu kabiny, takže počáteční ohřev se neopakuje při každém mapovém úseku. Výchozí cílová teplota je 21 °C (16–28), maximální elektrický příkon 6 kW (1–12). Hodnoty nejsou kalibrací konkrétního auta.
 
@@ -65,3 +65,7 @@ Silniční odbočky a směrová přístupnost; kalibrace HVAC, skutečné odmraz
 ## Vynechání mýtného
 
 Nastavení avoidTolls se ukládá s cestou. Veřejný router.project-osrm.org při ověření odmítal exclude=toll stavem 400; proto se při této volbě používá openrouteservice s nastaveným serverovým ORS_API_KEY, případně vlastní OSRM_ROUTE_URL s podporou toll v profilu. ORS dostává options.avoid_features=[tollways] a všechny uživatelské body v pořadí; vrací jednu variantu. Klíč jde pouze v Authorization hlavičce, nikoli do klienta nebo URL. Bez podporovaného poskytovatele se výpočet zastaví s vysvětlením a nevrací placenou trasu jako bezplatnou. Mýtné se vyhýbá podle klasifikace poskytovatele, bez záruky aktuálních místních pravidel nebo rozlišení výjimek pro konkrétní auto. Nejde o výpočet ceny mýtného. Rychlosti ORS vycházejí z kroků instrukcí, OSRM z anotací distance/duration po úsecích.
+
+## Malá vozidla
+
+Viz [Motorky a Silence S02](MOTORKY.md). U motorky/skútru se HVAC kabiny vždy vypne, použije se jeho referenční rychlost, hmotnost s jezdcem a menší minimální odběr při klesání. Doby nabíjení Schuko se počítají stejnou AC účinností 90 % jako Type 2. Vliv městského rozjíždění, vyhřívaných rukojetí a teplotní řízení konkrétní baterie není kalibrovaný.
