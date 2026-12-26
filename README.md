@@ -1,6 +1,6 @@
 # EVrouter
 
-Český plánovač cest elektromobilem pro Česko a Evropu. Profily vozidel, AC/DC dobíjení, varianty tras, počasí, výška a orientační energetický model. Nejde o plnou náhradu ABRP ani ověřený navigační systém.
+Český plánovač cest elektrickým autem, motorkou a skútrem pro Česko a Evropu. Profily vozidel, AC/DC dobíjení, varianty tras, počasí, výška a orientační energetický model. Nejde o plnou náhradu ABRP ani ověřený navigační systém.
 
 ## Nasazení na vlastní server / Synology
 
@@ -46,6 +46,7 @@ Vlastní hosting stále používá externí služby OSRM, Photon/Nominatim, Open
 
 | Dokument | Obsah |
 |---|---|
+| [Přehled funkcí pro uživatele](docs/FUNKCE_EVROUTER.md) | Samostatný přehled pro sdílení s uživateli, včetně možností a omezení |
 | [Android](docs/ANDROID.md) | Instalace APK, podporované telefony, nastavení serveru a sestavení |
 | [Motorky a Silence S02](docs/MOTORKY.md) | Profily, zásuvky 230 V, rychlost a směrování |
 | [Uživatelský návod](docs/UZIVATELSKY_NAVOD.md) | Profily, plán, SoC, rezerva, mapy, provozovatelé, Renault, OCM a data |

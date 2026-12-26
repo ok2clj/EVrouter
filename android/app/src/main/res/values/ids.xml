@@ -1,1 +1,1 @@
-<resources><item name="server_url" type="id"/><item name="server_button" type="id"/></resources>
+<resources><item name="server_url" type="id"/><item name="app_content" type="id"/><item name="web_content" type="id"/></resources>

@@ -12,6 +12,9 @@ import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.SslErrorHandler;
@@ -26,7 +29,6 @@ import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -35,7 +37,6 @@ public class MainActivity extends Activity {
     private WebView web;
     private LinearLayout root, errorBox;
     private TextView errorText;
-    private ProgressBar progress;
     private SharedPreferences prefs;
     private String origin;
     private GeolocationPermissions.Callback locationCallback;
@@ -53,19 +54,32 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("evrouter", MODE_PRIVATE);
         origin = prefs.getString("server", "https://evrouter.stejskal.tech");
         root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setOnApplyWindowInsetsListener((v, insets) -> { v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom()); return insets; });
-        LinearLayout toolbar = new LinearLayout(this);
-        Button back = button("Zpět", this::goBack), reload = button("Obnovit", this::loadServer), server = button("Server", this::serverDialog), browser = button("Prohlížeč", () -> external(origin));
-        server.setId(R.id.server_button);
-        for (Button b : new Button[]{back, reload, server, browser}) { b.setTextSize(12); toolbar.addView(b, new LinearLayout.LayoutParams(0, dp(48), 1)); }
-        root.addView(toolbar); progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); root.addView(progress, new LinearLayout.LayoutParams(-1, dp(3)));
+        root.setId(R.id.app_content);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            // Keep fields above the keyboard and controls clear of camera cutouts,
+            // without reserving space for hidden or transient system bars.
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets safe = insets.getInsets(WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
+                v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            } else {
+                int left = 0, top = 0, right = 0;
+                int bottom = Math.max(0, insets.getSystemWindowInsetBottom() - insets.getStableInsetBottom());
+                if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                    android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                    left = cutout.getSafeInsetLeft(); top = cutout.getSafeInsetTop(); right = cutout.getSafeInsetRight();
+                    bottom = Math.max(bottom, cutout.getSafeInsetBottom());
+                }
+                v.setPadding(left, top, right, bottom);
+            }
+            return insets;
+        });
         errorBox = new LinearLayout(this); errorBox.setOrientation(LinearLayout.VERTICAL); errorBox.setPadding(dp(20),dp(20),dp(20),dp(20));
         errorText = new TextView(this); errorText.setTextSize(17); errorBox.addView(errorText);
-        errorBox.addView(button("Zkusit znovu", this::loadServer)); errorBox.addView(button("Aktualizovat WebView / Chrome", () -> external("https://play.google.com/store/apps/details?id=" + (Build.VERSION.SDK_INT <= 28 ? "com.android.chrome" : "com.google.android.webview"))));
+        errorBox.addView(button("Zkusit znovu", this::loadServer)); errorBox.addView(button("Změnit adresu serveru", this::serverDialog)); errorBox.addView(button("Aktualizovat WebView / Chrome", () -> external("https://play.google.com/store/apps/details?id=" + (Build.VERSION.SDK_INT <= 28 ? "com.android.chrome" : "com.google.android.webview"))));
         root.addView(errorBox); errorBox.setVisibility(View.GONE);
-        web = new WebView(this); root.addView(web, new LinearLayout.LayoutParams(-1,0,1));
+        web = new WebView(this); web.setId(R.id.web_content); root.addView(web, new LinearLayout.LayoutParams(-1,0,1));
         WebSettings settings = web.getSettings(); settings.setJavaScriptEnabled(true); settings.setDomStorageEnabled(true); settings.setAllowFileAccess(false); settings.setAllowContentAccess(false); settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " EVrouterAndroid/0.2");
+        settings.setUserAgentString(settings.getUserAgentString() + " EVrouterAndroid/0.2.1");
         settings.setGeolocationEnabled(true); CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         Matcher m = Pattern.compile("Chrome/(\\d+)").matcher(settings.getUserAgentString()); modernWebView = m.find() && Integer.parseInt(m.group(1)) >= 119;
         web.setWebViewClient(new WebViewClient() {
@@ -80,7 +94,6 @@ public class MainActivity extends Activity {
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) { if (request.isForMainFrame()) showError("Server vrátil HTTP " + response.getStatusCode() + ". Zkuste připojení později."); }
         });
         web.setWebChromeClient(new WebChromeClient() {
-            @Override public void onProgressChanged(WebView view, int value) { progress.setProgress(value); progress.setVisibility(value < 100 ? View.VISIBLE : View.GONE); }
             @Override public void onGeolocationPermissionsShowPrompt(String source, GeolocationPermissions.Callback callback) {
                 if (!ServerAddress.sameOrigin(origin, source)) { callback.invoke(source, false, false); return; }
                 locationCallback = callback; locationOrigin = source;
@@ -96,15 +109,42 @@ public class MainActivity extends Activity {
         });
         web.setDownloadListener((url, agent, disposition, mime, size) -> new AlertDialog.Builder(this).setTitle("Stažení souboru").setMessage("Export dat otevřete v běžném prohlížeči, kde jste přihlášení ke stejnému serveru.").setPositiveButton("Otevřít prohlížeč", (d,w) -> external(origin)).setNegativeButton("Zavřít",null).show());
         setContentView(root);
+        enterFullscreen();
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         if (!prefs.contains("server")) serverDialog(); else loadServer();
     }
+    @SuppressWarnings("deprecation")
+    private void enterFullscreen() {
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams attributes = getWindow().getAttributes();
+            attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(attributes);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN |
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
+    }
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) enterFullscreen();
+    }
     private void external(String url) { try { if ("https".equalsIgnoreCase(Uri.parse(url).getScheme())) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { showError("V telefonu není dostupný prohlížeč."); } }
     private void loadServer() { if (!modernWebView) { showError("Tento WebView je příliš starý. Je potřeba Chrome / Android System WebView 119 nebo novější. Po aktualizaci zvolte Zkusit znovu nebo aplikaci znovu spusťte."); return; } errorBox.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); web.loadUrl(origin); }
-    private void showError(String message) { progress.setVisibility(View.GONE); errorText.setText(message); errorBox.setVisibility(View.VISIBLE); web.setVisibility(View.GONE); }
+    private void showError(String message) { errorText.setText(message); errorBox.setVisibility(View.VISIBLE); web.setVisibility(View.GONE); }
     private void serverDialog() {
         EditText input = new EditText(this); input.setId(R.id.server_url); input.setSingleLine(true); input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI); input.setText(origin);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Adresa serveru EVrouter").setMessage("Použijte vlastní server s účty EVrouteru. Připojení k serveru vyžaduje internet.").setView(input).setPositiveButton("Připojit",null).setNegativeButton("Zrušit",null).create();
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Adresa serveru EVrouter").setMessage("Použijte vlastní server s účty EVrouteru. Připojení k serveru vyžaduje internet.").setView(input).setPositiveButton("Připojit",null).setNegativeButton("Zrušit", (d,w) -> { if (!prefs.contains("server")) finish(); }).create();
+        dialog.setOnCancelListener(d -> { if (!prefs.contains("server")) finish(); });
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
                 String next = ServerAddress.normalize(input.getText().toString());
@@ -122,6 +162,6 @@ public class MainActivity extends Activity {
     @SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { goBack(); }
     @Override protected void onPause() { CookieManager.getInstance().flush(); web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) { web.onResume(); root.post(this::enterFullscreen); } }
     @Override protected void onDestroy() { answerLocation(false); if (fileCallback != null) fileCallback.onReceiveValue(null); web.destroy(); super.onDestroy(); }
 }
